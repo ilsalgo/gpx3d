@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>gpx3d · la tua traccia GPX in 3D</title>
+<meta name="description" content="Carica una traccia GPX e guardala in 3D sul terreno vero. Esporta il resoconto in JPG e l'animazione in GIF. Tutto nel browser: il file non viene inviato a nessun server.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-tema="ciano">
+
+<aside class="pannello">
+  <div class="marchio"><img src="logo.png" alt="Tecnoscimmiati" id="logo-ui"><span>gpx3d</span></div>
+
+  <section>
+    <h2>Traccia</h2>
+    <label class="btn primario" for="file-gpx">Carica file GPX</label>
+    <input type="file" id="file-gpx" accept=".gpx,application/gpx+xml" hidden>
+    <p class="nota">Il file resta sul tuo dispositivo: niente viene inviato a un server.</p>
+  </section>
+
+  <fieldset id="opzioni" disabled>
+    <section>
+      <h2><label for="titolo">Titolo</label></h2>
+      <input type="text" id="titolo" maxlength="80" placeholder="Titolo del giro">
+    </section>
+
+    <section>
+      <h2>Stile</h2>
+      <div class="seg" id="seg-tema" role="group" aria-label="Tema">
+        <button data-v="ciano" aria-pressed="true">Ciano</button><button data-v="terra" aria-pressed="false">Terra</button>
+      </div>
+      <div class="seg" id="seg-colore" role="group" aria-label="Colore della traccia">
+        <button data-v="quota" aria-pressed="true">Quota</button><button data-v="pendenza" aria-pressed="false">Pendenza</button><button data-v="fc" aria-pressed="false">FC</button>
+      </div>
+      <label class="riga">Rilievo <input type="range" id="rilievo" min="1" max="6" step="0.5" value="2.5"><output id="rilievo-v">×2,5</output></label>
+      <label class="riga interruttore"><input type="checkbox" id="terreno" checked> Terreno vero <small id="terreno-stato"></small></label>
+    </section>
+
+    <section>
+      <h2>Metriche</h2>
+      <div class="metriche" id="metriche"></div>
+    </section>
+
+    <section>
+      <h2>Riquadri <small>(facoltativi)</small></h2>
+      <div class="riga">
+        <label class="btn" for="file-foto">Aggiungi foto</label>
+        <input type="file" id="file-foto" accept="image/*" hidden>
+        <button class="btn" id="togli-foto" hidden>Togli foto</button>
+      </div>
+      <textarea id="note" rows="3" maxlength="280" placeholder="Note: compagni di giro, meteo, ricordi…"></textarea>
+    </section>
+
+    <section>
+      <h2>Esporta</h2>
+      <div class="esporta">
+        <button class="btn" id="esp-vista">JPG della vista</button>
+        <button class="btn" id="esp-resoconto">JPG del resoconto</button>
+        <button class="btn" id="esp-gif">GIF animata</button>
+      </div>
+      <div class="progresso" id="progresso" hidden><i></i><span></span></div>
+    </section>
+  </fieldset>
+</aside>
+
+<main>
+  <div class="vuoto" id="vuoto">
+    <div>
+      <h1 class="grad">La tua traccia GPX, in 3D</h1>
+      <p>Trascina qui un file GPX oppure usa il pulsante “Carica file GPX”. Lo vedrai sul terreno vero, con quote, pendenze, salite e frequenza cardiaca, e potrai esportarlo in JPG o in GIF animata.</p>
+      <label class="btn primario" for="file-gpx">Scegli un file GPX</label>
+    </div>
+  </div>
+
+  <div id="contenuto" hidden>
+    <header class="testata">
+      <h1 class="grad" id="h-titolo"></h1>
+      <p class="data" id="h-data"></p>
+      <div class="figs" id="figs"></div>
+      <div class="salite" id="salite"></div>
+    </header>
+
+    <div class="vista">
+      <canvas id="vista3d" aria-label="Traccia in 3D: trascina per ruotare"></canvas>
+      <img class="logo-vista" src="logo.png" alt="" id="logo-vista">
+      <div class="hud" id="hud"></div>
+      <div class="legenda"><span id="leg-lo"></span><i id="leg-grad"></i><span id="leg-hi"></span></div>
+      <div class="velo" id="velo" hidden></div>
+    </div>
+    <div class="comandi">
+      <button class="btn" id="play">▶ Riproduci</button>
+      <button class="btn" id="reinquadra">Reinquadra</button>
+      <span class="aiuto">Trascina per ruotare · rotella o pizzico per lo zoom · tasto destro per spostare</span>
+    </div>
+    <div class="extra" id="extra" hidden>
+      <div class="riquadro foto" id="riq-foto" hidden><img id="img-foto" alt="Foto del giro"></div>
+      <div class="riquadro note" id="riq-note" hidden></div>
+    </div>
+    <canvas id="profilo" aria-label="Profilo altimetrico"></canvas>
+  </div>
+</main>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/gif.js"></script>
+<script src="js/temi.js"></script>
+<script src="js/gpx.js"></script>
+<script src="js/terreno.js"></script>
+<script src="js/disegno.js"></script>
+<script src="js/scena.js"></script>
+<script src="js/esporta.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
