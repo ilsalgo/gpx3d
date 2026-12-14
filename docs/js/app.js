@@ -208,12 +208,13 @@
 
   function apriFoto(file) {
     const im = new Image();
-    im.onload = () => { S.foto = im; $("img-foto").src = im.src; $("riq-foto").hidden = false; $("togli-foto").hidden = false; };
+    im.onload = () => { S.foto = im; $("img-foto").src = im.src; $("riq-foto").hidden = false; $("togli-foto").hidden = false; extra(); };
     im.src = URL.createObjectURL(file);
   }
   $("file-foto").addEventListener("change", e => e.target.files[0] && apriFoto(e.target.files[0]));
-  $("togli-foto").addEventListener("click", () => { S.foto = null; $("riq-foto").hidden = true; $("togli-foto").hidden = true; $("file-foto").value = ""; });
-  $("note").addEventListener("input", e => { S.note = e.target.value.trim(); $("riq-note").textContent = S.note; $("riq-note").hidden = !S.note; });
+  $("togli-foto").addEventListener("click", () => { S.foto = null; $("riq-foto").hidden = true; $("togli-foto").hidden = true; $("file-foto").value = ""; extra(); });
+  $("note").addEventListener("input", e => { S.note = e.target.value.trim(); $("riq-note").textContent = S.note; $("riq-note").hidden = !S.note; extra(); });
+  function extra() { $("extra").hidden = !S.foto && !S.note; disegnaProfilo(); }
 
   // ---------- esportazioni
   function progresso(p, testo) {

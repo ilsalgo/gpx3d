@@ -70,11 +70,13 @@ main{min-height:100vh;background:radial-gradient(1100px 340px at 0 0,var(--alone
 .vista{position:relative;margin:10px clamp(8px,2vw,24px) 0;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 #vista3d{display:block;width:100%;height:min(62vh,640px);min-height:340px;touch-action:none;cursor:grab}
 #vista3d:active{cursor:grabbing}
-.riquadro{position:absolute;background:color-mix(in srgb,var(--pan) 88%,transparent);border:1px solid var(--line);border-radius:12px;
-  box-shadow:0 8px 24px rgba(0,0,0,.35);overflow:hidden}
-.riquadro.foto{right:14px;top:78px;width:min(26%,180px);aspect-ratio:1}
+.extra{display:flex;flex-wrap:wrap;gap:12px;margin:0 clamp(8px,2vw,24px) 14px}
+.riquadro{background:var(--pan);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.riquadro.foto{width:240px;height:170px;flex:none}
+.extra:not(:has(.note:not([hidden]))) .foto{width:100%;height:220px}
 .riquadro.foto img{width:100%;height:100%;object-fit:cover;display:block}
-.riquadro.note{left:14px;bottom:56px;max-width:min(46%,300px);padding:10px 14px;font-size:14px;white-space:pre-wrap;border-left:4px solid var(--acc)}
+.riquadro.note{flex:1 1 240px;min-height:120px;padding:14px 18px 14px 22px;font-size:15px;white-space:pre-wrap;position:relative}
+.riquadro.note::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--grad)}
 .logo-vista{position:absolute;right:14px;top:12px;height:54px;opacity:.9;pointer-events:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
 .hud{position:absolute;left:14px;top:14px;background:color-mix(in srgb,var(--bg) 80%,transparent);border-radius:8px;padding:6px 12px;font-size:13px;pointer-events:none}
 .hud b{font:700 18px var(--ft),sans-serif}
@@ -85,4 +87,4 @@ main{min-height:100vh;background:radial-gradient(1100px 340px at 0 0,var(--alone
 .comandi{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px clamp(8px,2vw,24px)}
 .aiuto{font-size:12px;color:var(--mut)}
 #profilo{display:block;width:calc(100% - 2*clamp(8px,2vw,24px));height:200px;margin:0 clamp(8px,2vw,24px) 28px;touch-action:pan-y}
-@media (max-width:600px){.riquadro.note{bottom:auto;top:56px}.legenda{display:none}}
+@media (max-width:600px){.legenda{display:none}.riquadro.foto{width:100%}}

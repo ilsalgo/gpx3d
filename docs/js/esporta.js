@@ -40,8 +40,9 @@ const Esporta = (() => {
     const misura = document.createElement("canvas").getContext("2d");
     misura.font = `700 64px "${T.fontTitoli}", sans-serif`;
     const righeTitolo = Math.min(2, Math.ceil(misura.measureText(S.titolo).width / IW));
-    const H3 = 600, HP = 210, HS = sal.length ? 96 : 0;
-    const H = Math.max(1350, M + 30 + righeTitolo * 70 + (S.mostraData ? 46 : 10) + HF + 16 + H3 + 24 + HP + (HS ? HS + 20 : 0) + 60 + M);
+    const HX = (S.foto || S.note) ? 200 : 0;            // fascia foto + note
+    const H3 = HX ? 500 : 600, HP = 210, HS = sal.length ? 96 : 0;   // con la fascia la vista si accorcia
+    const H = Math.max(1350, M + 30 + righeTitolo * 70 + (S.mostraData ? 46 : 10) + HF + 16 + H3 + 24 + (HX ? HX + 24 : 0) + HP + (HS ? HS + 20 : 0) + 60 + M);
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
     ctx.fillStyle = T.sfondo; ctx.fillRect(0, 0, W, H);
@@ -76,16 +77,16 @@ const Esporta = (() => {
     });
     y += HF;
     if (HF) { ctx.beginPath(); ctx.moveTo(M, y - 8); ctx.lineTo(W - M, y - 8); ctx.stroke(); }
-    // vista 3D con riquadri e logo
+    // vista 3D con logo
     y += 8;
     const img3d = Scena.istantanea(IW * 2, H3 * 2);
     ctx.save(); rettangoloTondo(ctx, M, y, IW, H3, 18); ctx.clip();
     ctx.drawImage(img3d, M, y, IW, H3);
-    const hLogo = logoAlto(ctx, S.logo, M + IW - 18, y + 16, 66);
-    riquadri(ctx, S, M, y, IW, H3, 1, hLogo ? hLogo + 12 : 0);
+    logoAlto(ctx, S.logo, M + IW - 18, y + 16, 66);
     ctx.restore();
     ctx.strokeStyle = T.griglia; rettangoloTondo(ctx, M, y, IW, H3, 18); ctx.stroke();
     y += H3 + 24;
+    if (HX) { fascia(ctx, S, M, y, IW, HX); y += HX + 24; }
     // profilo
     profilo(ctx, M, y, IW, HP, S.dati.r, T, { fs: 17 });
     y += HP + 20;
@@ -112,33 +113,24 @@ const Esporta = (() => {
     await jpg(cv, nomeFile(S.titolo, "_resoconto.jpg"));
   }
 
-  // foto (in alto a destra) e note (in basso a sinistra) sopra la vista 3D
-  function riquadri(ctx, S, x, y, w, h, k, sottoLogo = 0) {
-    const T = S.tema;
+  // fascia foto + note sotto la vista 3D (fuori dalla vista: non copre il tracciato)
+  function fascia(ctx, S, x, y, w, h) {
+    const T = S.tema, gap = 16;
+    const wf = S.foto ? (S.note ? Math.round(h * 1.35) : w) : 0;
     if (S.foto) {
-      const s = Math.min(w * .26, 210) * k, fx = x + w - s - 18 * k, fy = y + 18 * k + sottoLogo;
-      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 20 * k;
-      ctx.fillStyle = T.pannello; rettangoloTondo(ctx, fx, fy, s, s, 14 * k); ctx.fill(); ctx.restore();
-      ctx.save(); rettangoloTondo(ctx, fx, fy, s, s, 14 * k); ctx.clip();
-      const im = S.foto, r = Math.max(s / im.naturalWidth, s / im.naturalHeight);
-      ctx.drawImage(im, fx + (s - im.naturalWidth * r) / 2, fy + (s - im.naturalHeight * r) / 2, im.naturalWidth * r, im.naturalHeight * r);
+      ctx.save(); rettangoloTondo(ctx, x, y, wf, h, 14); ctx.clip();
+      const im = S.foto, r = Math.max(wf / im.naturalWidth, h / im.naturalHeight);
+      ctx.drawImage(im, x + (wf - im.naturalWidth * r) / 2, y + (h - im.naturalHeight * r) / 2, im.naturalWidth * r, im.naturalHeight * r);
       ctx.restore();
-      ctx.strokeStyle = T.griglia; ctx.lineWidth = 1.5 * k; rettangoloTondo(ctx, fx, fy, s, s, 14 * k); ctx.stroke();
+      ctx.strokeStyle = T.griglia; ctx.lineWidth = 1.5; rettangoloTondo(ctx, x, y, wf, h, 14); ctx.stroke();
     }
     if (S.note) {
-      const fs = 19 * k, maxW = Math.min(w * .42, 340 * k), pad = 14 * k;
-      ctx.save();
-      ctx.font = `400 ${fs}px "${T.fontTesto}", sans-serif`;
-      const prova = document.createElement("canvas").getContext("2d"); prova.font = ctx.font;
-      const hT = testoACapo({ measureText: t => prova.measureText(t), fillText() {} }, S.note, 0, 0, maxW - 2 * pad, fs * 1.35, 6);
-      const bw = maxW, bh = hT + 2 * pad, bx = x + 18 * k, by = y + h - bh - 90 * k;
-      ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 18 * k;
-      ctx.globalAlpha = .92; ctx.fillStyle = T.pannello; rettangoloTondo(ctx, bx, by, bw, bh, 12 * k); ctx.fill();
-      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-      ctx.fillStyle = T.accento; ctx.fillRect(bx, by + 10 * k, 4 * k, bh - 20 * k);
-      ctx.fillStyle = T.testo; ctx.textBaseline = "top";
-      testoACapo(ctx, S.note, bx + pad + 4 * k, by + pad, bw - 2 * pad, fs * 1.35, 6);
-      ctx.restore();
+      const bx = x + (wf ? wf + gap : 0), bw = w - (wf ? wf + gap : 0), pad = 20, fs = 21;
+      ctx.fillStyle = T.pannello; rettangoloTondo(ctx, bx, y, bw, h, 14); ctx.fill();
+      ctx.save(); rettangoloTondo(ctx, bx, y, bw, h, 14); ctx.clip();
+      ctx.fillStyle = gradiente(ctx, 0, y, 0, y + h, T.gradiente); ctx.fillRect(bx, y, 6, h); ctx.restore();
+      ctx.font = `400 ${fs}px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.testo; ctx.textBaseline = "top";
+      testoACapo(ctx, S.note, bx + pad + 6, y + pad, bw - 2 * pad - 6, fs * 1.4, Math.floor((h - 2 * pad) / (fs * 1.4)));
     }
   }
 
@@ -166,5 +158,5 @@ const Esporta = (() => {
     });
   }
 
-  return { vista, resoconto, gif, riquadri };
+  return { vista, resoconto, gif };
 })();

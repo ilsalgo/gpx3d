@@ -86,8 +86,6 @@
 
     <div class="vista">
       <canvas id="vista3d" aria-label="Traccia in 3D: trascina per ruotare"></canvas>
-      <div class="riquadro foto" id="riq-foto" hidden><img id="img-foto" alt="Foto del giro"></div>
-      <div class="riquadro note" id="riq-note" hidden></div>
       <img class="logo-vista" src="logo.png" alt="" id="logo-vista">
       <div class="hud" id="hud"></div>
       <div class="legenda"><span id="leg-lo"></span><i id="leg-grad"></i><span id="leg-hi"></span></div>
@@ -97,6 +95,10 @@
       <button class="btn" id="play">▶ Riproduci</button>
       <button class="btn" id="reinquadra">Reinquadra</button>
       <span class="aiuto">Trascina per ruotare · rotella o pizzico per lo zoom · tasto destro per spostare</span>
+    </div>
+    <div class="extra" id="extra" hidden>
+      <div class="riquadro foto" id="riq-foto" hidden><img id="img-foto" alt="Foto del giro"></div>
+      <div class="riquadro note" id="riq-note" hidden></div>
     </div>
     <canvas id="profilo" aria-label="Profilo altimetrico"></canvas>
   </div>
