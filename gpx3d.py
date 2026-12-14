@@ -8,6 +8,7 @@ Per --terreno servono anche:  pip install requests pillow
 Esempi:
   python3 gpx3d.py giro.gpx
   python3 gpx3d.py giro.gpx --colore pendenza --rilievo 4
+  python3 gpx3d.py giro.gpx --tema terra           # stile caldo (default: ciano)
   python3 gpx3d.py giro.gpx --terreno            # aggiunge il terreno vero (tile Terrarium AWS)
   python3 gpx3d.py giro.gpx -o giro.html --no-apri
   python3 gpx3d.py                  # modalità interattiva (anche: gpx3d.py -i)
@@ -21,21 +22,42 @@ from plotly.subplots import make_subplots
 
 R_TERRA = 6371000.0
 PASSO_M = 25.0          # ricampionamento ogni 25 m
-# Tema "ciano": cambia qui i colori di tutta la pagina
-TEMA = dict(
-    sfondo="#06141c",        # inchiostro blu-petrolio
-    pannello="#0b2230",
-    griglia="#123545",
-    testo="#d7f5fb",
-    tenue="#7fa9b8",
-    gradiente=["#a5f3fc", "#22d3ee", "#0ea5e9", "#6366f1"],   # testi in evidenza
-    accento="#22d3ee",
-    font_titoli="Space Grotesk",
-    font_testo="Inter",
-)
+# Temi della pagina: per aggiungerne uno copia un blocco e cambia i colori.
+TEMI = {
+    "ciano": dict(                       # freddo, invernale
+        descrizione="ciano · blu petrolio con testi a gradiente ciano",
+        sfondo="#06141c", pannello="#0b2230", griglia="#123545",
+        testo="#d7f5fb", tenue="#7fa9b8",
+        gradiente=["#a5f3fc", "#22d3ee", "#0ea5e9", "#6366f1"],
+        accento="#22d3ee",
+        alone="rgba(34,211,238,.14)",
+        riempimento=["rgba(14,165,233,0)", "rgba(34,211,238,.25)", "rgba(165,243,252,.55)"],
+        scala_quota=[[0, "#1e3a8a"], [.3, "#0ea5e9"], [.6, "#22d3ee"], [.85, "#a5f3fc"], [1, "#f0abfc"]],
+        font_titoli="Space Grotesk", font_testo="Inter",
+    ),
+    "terra": dict(                       # caldo, colori del sentiero
+        descrizione="terra · verde bosco con testi a gradiente sabbia-arancio",
+        sfondo="#16241f", pannello="#1d2e28", griglia="#2a3a33",
+        testo="#f1ebe0", tenue="#b9c4bd",
+        gradiente=["#f6e7c8", "#f3b562", "#e0702b", "#c2410c"],
+        accento="#e0702b",
+        alone="rgba(224,112,43,.13)",
+        riempimento=["rgba(224,112,43,0)", "rgba(224,112,43,.22)", "rgba(243,181,98,.5)"],
+        scala_quota=[[0, "#2f7d6d"], [.35, "#9cc25a"], [.65, "#e8c14a"], [1, "#d8572a"]],
+        font_titoli="Barlow Condensed", font_testo="Barlow",
+    ),
+}
+TEMA = dict(TEMI["ciano"])     # tema attivo, cambiato da usa_tema()
+
+
+def usa_tema(nome):
+    TEMA.clear()
+    TEMA.update(TEMI[nome])
+    SCALE["quota"] = TEMA["scala_quota"]
+
 
 SCALE = {
-    "quota":    [[0, "#1e3a8a"], [.3, "#0ea5e9"], [.6, "#22d3ee"], [.85, "#a5f3fc"], [1, "#f0abfc"]],
+    "quota":    TEMI["ciano"]["scala_quota"],
     "pendenza": [[0, "#2b6cb0"], [.45, "#9fb7c9"], [.5, "#e6dccb"], [.75, "#f0a43a"], [1, "#c0262d"]],
     "fc":       [[0, "#4c8fd6"], [.4, "#7cc47a"], [.7, "#f2b33d"], [1, "#d7263d"]],
 }
@@ -225,9 +247,9 @@ def costruisci(nome, r, stats, colore, rilievo, terreno=None, fotogrammi=150):
                    text=hover, hovertemplate="%{text}<extra></extra>")
     try:   # riempimento sfumato (plotly >= 5.20)
         tr = go.Scatter(**profilo, fillgradient=dict(type="vertical", colorscale=[
-            [0, "rgba(14,165,233,0)"], [0.6, "rgba(34,211,238,.25)"], [1, "rgba(165,243,252,.55)"]]))
+            [0, TEMA["riempimento"][0]], [0.6, TEMA["riempimento"][1]], [1, TEMA["riempimento"][2]]]))
     except ValueError:
-        tr = go.Scatter(**profilo, fillcolor="rgba(34,211,238,.22)")
+        tr = go.Scatter(**profilo, fillcolor=TEMA["riempimento"][1])
     fig.add_trace(tr, row=2, col=1)
 
     # marker mobili (3D + profilo) per la riproduzione
@@ -322,7 +344,7 @@ def scrivi_html(fig, info, out):
 *{{box-sizing:border-box}}
 body{{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "{T['font_testo']}",system-ui,sans-serif}}
 header{{padding:28px clamp(16px,4vw,40px) 8px;
-  background:radial-gradient(1200px 320px at 0 0,rgba(34,211,238,.14),transparent 70%)}}
+  background:radial-gradient(1200px 320px at 0 0,{T['alone']},transparent 70%)}}
 .marchio{{font:500 13px/1 "{T['font_titoli']}",sans-serif;letter-spacing:.04em;color:var(--mut)}}
 .marchio i{{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--grad);
   vertical-align:middle;margin-right:8px}}
@@ -419,7 +441,11 @@ def modo_interattivo():
         (True,  "Traccia sul terreno vero (scarica le quote da AWS)"),
     ], 1)
 
-    # 3. colore
+    # 3. tema della pagina
+    temi = list(TEMI)
+    tema = scegli("Stile della pagina:", [(t, TEMI[t]["descrizione"]) for t in temi], 1)
+
+    # 4. colore
     colore = scegli("Colora la traccia per:", [
         ("quota", "quota"), ("pendenza", "pendenza"), ("fc", "frequenza cardiaca"),
     ], 1)
@@ -440,13 +466,13 @@ def modo_interattivo():
             (11, "basso (poche tile, veloce)"), (12, "medio"), (13, "alto (più tile, più lento)"),
         ], 2)
 
-    out_def = os.path.splitext(gpx)[0] + f"_3d_{colore}{'_terreno' if terreno else ''}.html"
+    out_def = os.path.splitext(gpx)[0] + f"_3d_{tema}_{colore}{'_terreno' if terreno else ''}.html"
     out = chiedi("\nFile di uscita", out_def)
     apri = si_no("Aprire nel browser alla fine?", True)
 
     print(f"\n→ {os.path.basename(gpx)} · {'terreno' if terreno else 'tenda'} · "
-          f"colore {colore} · rilievo ×{rilievo:g}\n")
-    return argparse.Namespace(gpx=gpx, output=out, colore=colore, rilievo=rilievo,
+          f"tema {tema} · colore {colore} · rilievo ×{rilievo:g}\n")
+    return argparse.Namespace(gpx=gpx, output=out, colore=colore, rilievo=rilievo, tema=tema,
                               terreno=terreno, zoom=zoom, no_apri=not apri)
 
 
@@ -456,6 +482,7 @@ def main():
     ap.add_argument("-i", "--interattivo", action="store_true", help="chiede le opzioni una per una")
     ap.add_argument("-o", "--output", help="file HTML di uscita (default: <gpx>_3d.html)")
     ap.add_argument("--colore", choices=["quota", "pendenza", "fc"], default="quota")
+    ap.add_argument("--tema", choices=list(TEMI), default="ciano", help="stile della pagina (default ciano)")
     ap.add_argument("--rilievo", type=float, default=3.0, help="esagerazione verticale (default 3)")
     ap.add_argument("--terreno", action="store_true", help="scarica e disegna il terreno vero")
     ap.add_argument("--zoom", type=int, default=12, help="dettaglio del terreno, 10-13 (default 12)")
@@ -463,6 +490,7 @@ def main():
     a = ap.parse_args()
     if a.interattivo or a.gpx is None:
         a = modo_interattivo()
+    usa_tema(a.tema)
 
     nome, lat, lon, ele, t, hr = leggi_gpx(a.gpx)
     r, stats, centro = prepara(lat, lon, ele, t, hr)
