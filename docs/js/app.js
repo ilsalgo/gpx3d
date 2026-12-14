@@ -12,15 +12,15 @@
   // il calcolo restituisce [valore, unità, etichetta] oppure null se il GPX non ha il dato
   const METRICHE = [
     ["km", "Distanza", true, st => [num(st.km, 1), "km", "distanza"]],
-    ["dplus", "Dislivello +", true, st => [num(st.dplus), "m", "dislivello +"]],
-    ["dmeno", "Dislivello −", false, st => [num(st.dmeno), "m", "dislivello −"]],
-    ["emax", "Quota massima", true, st => [num(st.emax), "m", "quota massima"]],
-    ["emin", "Quota minima", false, st => [num(st.emin), "m", "quota minima"]],
-    ["pmax", "Pendenza massima", false, st => [num(st.pmax, 1), "%", "pendenza massima"]],
+    ["dplus", "Dislivello +", true, st => [num(st.dplus), "m", "dislivello +", "D+"]],
+    ["dmeno", "Dislivello −", false, st => [num(st.dmeno), "m", "dislivello −", "D−"]],
+    ["emax", "Quota massima", true, st => [num(st.emax), "m", "quota massima", "max"]],
+    ["emin", "Quota minima", false, st => [num(st.emin), "m", "quota minima", "min"]],
+    ["pmax", "Pendenza massima", false, st => [num(st.pmax, 1), "%", "pendenza massima", "pend. max"]],
     ["durata", "Tempo totale", true, st => st.durata ? [hms(st.durata), "h", "tempo totale"] : null],
-    ["media", "Velocità media", true, st => st.durata ? [num(st.km / (st.durata / 3600), 1), "km/h", "velocità media"] : null],
-    ["fcmedia", "FC media", true, st => st.fcMedia ? [num(st.fcMedia), "bpm", "FC media"] : null],
-    ["fcmax", "FC massima", false, st => st.fcMax ? [num(st.fcMax), "bpm", "FC massima"] : null],
+    ["media", "Velocità media", true, st => st.durata ? [num(st.km / (st.durata / 3600), 1), "km/h", "velocità media", "media"] : null],
+    ["fcmedia", "FC media", true, st => st.fcMedia ? [num(st.fcMedia), "bpm", "FC media", "FC"] : null],
+    ["fcmax", "FC massima", false, st => st.fcMax ? [num(st.fcMax), "bpm", "FC massima", "FC max"] : null],
     ["data", "Data e ora", true, null],
     ["salite", "Salite", true, null],
   ];

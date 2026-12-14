@@ -1,6 +1,6 @@
 // esporta.js — JPG della vista, JPG del resoconto, GIF animata
 const Esporta = (() => {
-  const { num, hms, gradiente, rettangoloTondo, profilo, logo, testoACapo } = Disegno;
+  const { num, hms, gradiente, rettangoloTondo, profilo, logo, logoAlto, testoACapo } = Disegno;
 
   function scarica(blob, nome) {
     const a = document.createElement("a");
@@ -16,7 +16,7 @@ const Esporta = (() => {
   async function vista(S) {
     const w = 1920, h = 1080, cv = Scena.istantanea(w, h), ctx = cv.getContext("2d");
     intestazioneCompatta(ctx, S, w, 48, 64);
-    logo(ctx, S.logo, w / 2, h * 0.84, 150);
+    logoAlto(ctx, S.logo, w - 48, 40, 96);
     await jpg(cv, nomeFile(S.titolo, "_3d.jpg"));
   }
 
@@ -27,9 +27,9 @@ const Esporta = (() => {
     ctx.font = `700 ${fs}px "${T.fontTitoli}", sans-serif`; ctx.textBaseline = "top";
     ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = fs * .3;
     ctx.fillStyle = gradiente(ctx, x, 0, x + Math.min(ctx.measureText(S.titolo).width, w * .8), 0, T.gradiente);
-    testoACapo(ctx, S.titolo, x, x * .7, w * .8, fs * 1.08, 1);
+    testoACapo(ctx, S.titolo, x, x * .7, w - x - fs * 3.6, fs * 1.08, 1);   // lascia spazio al logo
     ctx.font = `500 ${fs * .45}px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.testo;
-    ctx.fillText(S.figure.slice(0, 5).map(f => `${f[0]} ${f[1]}`).join("  ·  "), x, x * .7 + fs * 1.25);
+    ctx.fillText(S.figure.slice(0, 5).map(f => `${f[0]} ${f[1]}${f[3] ? " " + f[3] : ""}`).join("  ·  "), x, x * .7 + fs * 1.25);
     ctx.restore();
   }
 
@@ -81,10 +81,10 @@ const Esporta = (() => {
     const img3d = Scena.istantanea(IW * 2, H3 * 2);
     ctx.save(); rettangoloTondo(ctx, M, y, IW, H3, 18); ctx.clip();
     ctx.drawImage(img3d, M, y, IW, H3);
-    riquadri(ctx, S, M, y, IW, H3, 1);
+    const hLogo = logoAlto(ctx, S.logo, M + IW - 18, y + 16, 66);
+    riquadri(ctx, S, M, y, IW, H3, 1, hLogo ? hLogo + 12 : 0);
     ctx.restore();
     ctx.strokeStyle = T.griglia; rettangoloTondo(ctx, M, y, IW, H3, 18); ctx.stroke();
-    logo(ctx, S.logo, W / 2, y + H3 - 72, 116);
     y += H3 + 24;
     // profilo
     profilo(ctx, M, y, IW, HP, S.dati.r, T, { fs: 17 });
@@ -109,15 +109,14 @@ const Esporta = (() => {
     // piè di pagina
     ctx.font = `400 15px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.tenue; ctx.textBaseline = "middle";
     ctx.fillText("Creato con gpx3d", M, H - M / 2 - 10);
-    logo(ctx, S.logo, W - M - 34, H - M / 2 - 22, 68, 0.95);
     await jpg(cv, nomeFile(S.titolo, "_resoconto.jpg"));
   }
 
   // foto (in alto a destra) e note (in basso a sinistra) sopra la vista 3D
-  function riquadri(ctx, S, x, y, w, h, k) {
+  function riquadri(ctx, S, x, y, w, h, k, sottoLogo = 0) {
     const T = S.tema;
     if (S.foto) {
-      const s = Math.min(w * .26, 210) * k, fx = x + w - s - 18 * k, fy = y + 18 * k;
+      const s = Math.min(w * .26, 210) * k, fx = x + w - s - 18 * k, fy = y + 18 * k + sottoLogo;
       ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 20 * k;
       ctx.fillStyle = T.pannello; rettangoloTondo(ctx, fx, fy, s, s, 14 * k); ctx.fill(); ctx.restore();
       ctx.save(); rettangoloTondo(ctx, fx, fy, s, s, 14 * k); ctx.clip();
@@ -154,7 +153,7 @@ const Esporta = (() => {
         const cv = Scena.istantanea(w, h, f / fotogrammi * Math.PI * 2 * 0.5);
         const ctx = cv.getContext("2d");
         intestazioneCompatta(ctx, S, w, 30, 26);
-        logo(ctx, S.logo, w / 2, h - 52, 84);
+        logoAlto(ctx, S.logo, w - 18, 16, 52);
         G.addFrame(ctx, { copy: true, delay: f === fotogrammi - 1 ? 1500 : 80 });
       onProg(0.4 * f / fotogrammi, "Preparo i fotogrammi");
     }

@@ -65,6 +65,14 @@ const Disegno = (() => {
     ctx.restore();
   }
 
+  // logo ancorato all'angolo in alto a destra (destra, alto = bordo del riquadro)
+  function logoAlto(ctx, img, destra, alto, altezza, alpha = 0.9) {
+    if (!img) return 0;
+    const w = altezza * img.naturalWidth / img.naturalHeight;
+    logo(ctx, img, destra - w / 2, alto + altezza / 2, altezza, alpha);
+    return altezza;
+  }
+
   // testo con a capo automatico; restituisce l'altezza usata
   function testoACapo(ctx, testo, x, y, maxW, lh, maxRighe = 99) {
     const righe = [];
@@ -82,5 +90,5 @@ const Disegno = (() => {
     return usate.length * lh;
   }
 
-  return { num, hms, gradiente, rettangoloTondo, profilo, logo, testoACapo };
+  return { num, hms, gradiente, rettangoloTondo, profilo, logo, logoAlto, testoACapo };
 })();
