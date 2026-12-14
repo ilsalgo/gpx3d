@@ -1,0 +1,171 @@
+// esporta.js — JPG della vista, JPG del resoconto, GIF animata
+const Esporta = (() => {
+  const { num, hms, gradiente, rettangoloTondo, profilo, logo, testoACapo } = Disegno;
+
+  function scarica(blob, nome) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  const jpg = (cv, nome) => new Promise(ok => cv.toBlob(b => { scarica(b, nome); ok(); }, "image/jpeg", 0.92));
+  const nomeFile = (titolo, suff) =>
+    (titolo || "traccia").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w-]+/g, "_").replace(/^_|_$/g, "").slice(0, 50) + suff;
+
+  // JPG della sola vista 3D, con il logo in basso al centro (dentro l'immagine, non sul bordo)
+  async function vista(S) {
+    const w = 1920, h = 1080, cv = Scena.istantanea(w, h), ctx = cv.getContext("2d");
+    intestazioneCompatta(ctx, S, w, 48, 64);
+    logo(ctx, S.logo, w / 2, h * 0.84, 150);
+    await jpg(cv, nomeFile(S.titolo, "_3d.jpg"));
+  }
+
+  // titolo + numeri principali in alto a sinistra (per vista e GIF)
+  function intestazioneCompatta(ctx, S, w, fs, x) {
+    const T = S.tema, st = S.dati.stats;
+    ctx.save();
+    ctx.font = `700 ${fs}px "${T.fontTitoli}", sans-serif`; ctx.textBaseline = "top";
+    ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = fs * .3;
+    ctx.fillStyle = gradiente(ctx, x, 0, x + Math.min(ctx.measureText(S.titolo).width, w * .8), 0, T.gradiente);
+    testoACapo(ctx, S.titolo, x, x * .7, w * .8, fs * 1.08, 1);
+    ctx.font = `500 ${fs * .45}px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.testo;
+    ctx.fillText(`${num(st.km, 1)} km  ·  ${num(st.dplus)} m D+  ·  max ${num(st.emax)} m` +
+      (st.durata ? `  ·  ${hms(st.durata)} h` : ""), x, x * .7 + fs * 1.25);
+    ctx.restore();
+  }
+
+  // resoconto completo in formato 4:5 (1080 × 1350 o più alto se serve)
+  async function resoconto(S) {
+    const T = S.tema, st = S.dati.stats, sal = S.dati.salite, W = 1080, M = 56, IW = W - 2 * M;
+    const misura = document.createElement("canvas").getContext("2d");
+    misura.font = `700 64px "${T.fontTitoli}", sans-serif`;
+    const righeTitolo = Math.min(2, Math.ceil(misura.measureText(S.titolo).width / IW));
+    const H3 = 600, HP = 210, HS = sal.length ? 96 : 0;
+    const H = Math.max(1350, M + 30 + righeTitolo * 70 + 46 + 176 + H3 + 24 + HP + (HS ? HS + 20 : 0) + 60 + M);
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = T.sfondo; ctx.fillRect(0, 0, W, H);
+    const alone = ctx.createRadialGradient(0, 0, 0, 0, 0, 900);
+    alone.addColorStop(0, T.alone); alone.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = alone; ctx.fillRect(0, 0, W, H);
+    let y = M;
+    ctx.textBaseline = "top";
+    // marchio
+    ctx.fillStyle = gradiente(ctx, M, 0, M + 24, 0, T.gradiente); ctx.fillRect(M, y + 7, 24, 4);
+    ctx.font = `500 18px "${T.fontTitoli}", sans-serif`; ctx.fillStyle = T.tenue; ctx.fillText("gpx3d", M + 34, y);
+    y += 36;
+    // titolo
+    ctx.font = `700 64px "${T.fontTitoli}", sans-serif`;
+    ctx.fillStyle = gradiente(ctx, M, 0, W - M, 0, T.gradiente);
+    y += testoACapo(ctx, S.titolo, M, y, IW, 70, 2) + 4;
+    ctx.font = `400 22px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.tenue;
+    ctx.fillText(S.dataTesto || "", M, y); y += 46;
+    // statistiche (3 × 2)
+    ctx.strokeStyle = T.griglia; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke();
+    const figs = S.figure.slice(0, 6), colW = IW / 3;
+    figs.forEach((f, i) => {
+      const fx = M + (i % 3) * colW, fy = y + 16 + Math.floor(i / 3) * 80;
+      ctx.font = `700 40px "${T.fontTitoli}", sans-serif`;
+      ctx.fillStyle = gradiente(ctx, fx, 0, fx + 200, 0, T.gradiente);
+      ctx.fillText(f[0], fx, fy);
+      const vw = ctx.measureText(f[0]).width;
+      ctx.font = `500 20px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.tenue;
+      ctx.fillText(f[1], fx + vw + 6, fy + 16);
+      ctx.font = `400 17px "${T.fontTesto}", sans-serif`; ctx.fillText(f[2], fx, fy + 44);
+    });
+    y += 176;
+    ctx.beginPath(); ctx.moveTo(M, y - 8); ctx.lineTo(W - M, y - 8); ctx.stroke();
+    // vista 3D con riquadri e logo
+    y += 8;
+    const img3d = Scena.istantanea(IW * 2, H3 * 2);
+    ctx.save(); rettangoloTondo(ctx, M, y, IW, H3, 18); ctx.clip();
+    ctx.drawImage(img3d, M, y, IW, H3);
+    riquadri(ctx, S, M, y, IW, H3, 1);
+    ctx.restore();
+    ctx.strokeStyle = T.griglia; rettangoloTondo(ctx, M, y, IW, H3, 18); ctx.stroke();
+    logo(ctx, S.logo, W / 2, y + H3 - 72, 116);
+    y += H3 + 24;
+    // profilo
+    profilo(ctx, M, y, IW, HP, S.dati.r, T, { fs: 17 });
+    y += HP + 20;
+    // salite
+    if (sal.length) {
+      const n = Math.min(sal.length, 3), cw = (IW - (n - 1) * 14) / n;
+      sal.slice(0, n).forEach((c, i) => {
+        const x = M + i * (cw + 14);
+        ctx.fillStyle = T.pannello; rettangoloTondo(ctx, x, y, cw, HS, 12); ctx.fill();
+        ctx.save(); rettangoloTondo(ctx, x, y, cw, HS, 12); ctx.clip();
+        ctx.fillStyle = gradiente(ctx, 0, y, 0, y + HS, T.gradiente); ctx.fillRect(x, y, 6, HS); ctx.restore();
+        ctx.font = `400 16px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.tenue;
+        ctx.fillText(`Salita ${i + 1} · km ${num(c.da, 1)} → ${num(c.a, 1)}`, x + 20, y + 12);
+        ctx.font = `700 30px "${T.fontTitoli}", sans-serif`; ctx.fillStyle = T.testo;
+        ctx.fillText(`+${num(c.dplus)} m`, x + 20, y + 34);
+        ctx.font = `400 16px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.tenue;
+        ctx.fillText(`${num(c.pend, 1)}% medio, fino a ${num(c.top)} m`, x + 20, y + 68);
+      });
+      y += HS + 20;
+    }
+    // piè di pagina
+    ctx.font = `400 15px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.tenue; ctx.textBaseline = "middle";
+    ctx.fillText("Creato con gpx3d", M, H - M / 2 - 10);
+    logo(ctx, S.logo, W - M - 34, H - M / 2 - 22, 68, 0.95);
+    await jpg(cv, nomeFile(S.titolo, "_resoconto.jpg"));
+  }
+
+  // foto (in alto a destra) e note (in basso a sinistra) sopra la vista 3D
+  function riquadri(ctx, S, x, y, w, h, k) {
+    const T = S.tema;
+    if (S.foto) {
+      const s = Math.min(w * .26, 210) * k, fx = x + w - s - 18 * k, fy = y + 18 * k;
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 20 * k;
+      ctx.fillStyle = T.pannello; rettangoloTondo(ctx, fx, fy, s, s, 14 * k); ctx.fill(); ctx.restore();
+      ctx.save(); rettangoloTondo(ctx, fx, fy, s, s, 14 * k); ctx.clip();
+      const im = S.foto, r = Math.max(s / im.naturalWidth, s / im.naturalHeight);
+      ctx.drawImage(im, fx + (s - im.naturalWidth * r) / 2, fy + (s - im.naturalHeight * r) / 2, im.naturalWidth * r, im.naturalHeight * r);
+      ctx.restore();
+      ctx.strokeStyle = T.griglia; ctx.lineWidth = 1.5 * k; rettangoloTondo(ctx, fx, fy, s, s, 14 * k); ctx.stroke();
+    }
+    if (S.note) {
+      const fs = 19 * k, maxW = Math.min(w * .42, 340 * k), pad = 14 * k;
+      ctx.save();
+      ctx.font = `400 ${fs}px "${T.fontTesto}", sans-serif`;
+      const prova = document.createElement("canvas").getContext("2d"); prova.font = ctx.font;
+      const hT = testoACapo({ measureText: t => prova.measureText(t), fillText() {} }, S.note, 0, 0, maxW - 2 * pad, fs * 1.35, 6);
+      const bw = maxW, bh = hT + 2 * pad, bx = x + 18 * k, by = y + h - bh - 90 * k;
+      ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 18 * k;
+      ctx.globalAlpha = .92; ctx.fillStyle = T.pannello; rettangoloTondo(ctx, bx, by, bw, bh, 12 * k); ctx.fill();
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      ctx.fillStyle = T.accento; ctx.fillRect(bx, by + 10 * k, 4 * k, bh - 20 * k);
+      ctx.fillStyle = T.testo; ctx.textBaseline = "top";
+      testoACapo(ctx, S.note, bx + pad + 4 * k, by + pad, bw - 2 * pad, fs * 1.35, 6);
+      ctx.restore();
+    }
+  }
+
+  // GIF: la camera gira attorno alla traccia mentre il punto la percorre
+  async function gif(S, onProg) {
+    const w = 600, h = 600, fotogrammi = 72, r = S.dati.r, inizio = Scena.indice;
+    const G = new GIF({ workers: 2, quality: 10, width: w, height: h, workerScript: "vendor/gif.worker.js", dither: false });
+    const pausa = () => new Promise(ok => setTimeout(ok, 0));
+    for (let f = 0; f < fotogrammi; f++) {
+      if (f % 6 === 0) await pausa();       // lascia respirare la pagina e aggiorna la barra
+        Scena.vaiA(Math.round(f / (fotogrammi - 1) * (r.N - 1)));
+        const cv = Scena.istantanea(w, h, f / fotogrammi * Math.PI * 2 * 0.5);
+        const ctx = cv.getContext("2d");
+        intestazioneCompatta(ctx, S, w, 30, 26);
+        logo(ctx, S.logo, w / 2, h - 52, 84);
+        G.addFrame(ctx, { copy: true, delay: f === fotogrammi - 1 ? 1500 : 80 });
+      onProg(0.4 * f / fotogrammi, "Preparo i fotogrammi");
+    }
+    Scena.vaiA(inizio);
+    await new Promise((ok, ko) => {
+      G.on("progress", p => onProg(0.4 + 0.6 * p, "Creo la GIF"));
+      G.on("finished", blob => { scarica(blob, nomeFile(S.titolo, ".gif")); ok(); });
+      G.on("abort", () => ko(new Error("interrotta")));
+      G.render();
+    });
+  }
+
+  return { vista, resoconto, gif, riquadri };
+})();
