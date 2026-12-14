@@ -8,6 +8,7 @@ Tutto avviene nel browser: il file non viene inviato a nessun server.
 - titolo personalizzabile (di partenza quello del GPX)
 - temi **ciano** e **terra**, colore per quota, pendenza o frequenza cardiaca, rilievo regolabile
 - terreno vero dalle tile Terrarium di AWS Open Data (se non disponibili: "tenda" colorata)
+- metriche a scelta con caselle di spunta (distanza, dislivelli, quote, pendenza massima, tempo, velocità, FC, data, salite)
 - riquadri facoltativi: una foto e delle note
 - esportazioni: **JPG della vista**, **JPG del resoconto** (formato 4:5), **GIF animata**
 - il logo (`docs/logo.png`) viene impresso su vista, resoconto e GIF: per cambiarlo basta sostituire il file

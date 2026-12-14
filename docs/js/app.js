@@ -5,7 +5,44 @@
   const S = {                         // stato della pagina
     dati: null, terreno: null, titolo: "", tema: TEMI.ciano, nomeTema: "ciano", colore: "quota",
     ex: 2.5, usaTerreno: true, foto: null, note: "", logo: null, figure: [], dataTesto: "",
+    mostraData: true, mostraSalite: true,
   };
+
+  // ---------- metriche a scelta: [id, etichetta nel pannello, attiva di default, calcolo]
+  // il calcolo restituisce [valore, unità, etichetta] oppure null se il GPX non ha il dato
+  const METRICHE = [
+    ["km", "Distanza", true, st => [num(st.km, 1), "km", "distanza"]],
+    ["dplus", "Dislivello +", true, st => [num(st.dplus), "m", "dislivello +"]],
+    ["dmeno", "Dislivello −", false, st => [num(st.dmeno), "m", "dislivello −"]],
+    ["emax", "Quota massima", true, st => [num(st.emax), "m", "quota massima"]],
+    ["emin", "Quota minima", false, st => [num(st.emin), "m", "quota minima"]],
+    ["pmax", "Pendenza massima", false, st => [num(st.pmax, 1), "%", "pendenza massima"]],
+    ["durata", "Tempo totale", true, st => st.durata ? [hms(st.durata), "h", "tempo totale"] : null],
+    ["media", "Velocità media", true, st => st.durata ? [num(st.km / (st.durata / 3600), 1), "km/h", "velocità media"] : null],
+    ["fcmedia", "FC media", true, st => st.fcMedia ? [num(st.fcMedia), "bpm", "FC media"] : null],
+    ["fcmax", "FC massima", false, st => st.fcMax ? [num(st.fcMax), "bpm", "FC massima"] : null],
+    ["data", "Data e ora", true, null],
+    ["salite", "Salite", true, null],
+  ];
+  let scelte;
+  try { scelte = new Set(JSON.parse(localStorage.getItem("gpx3d-metriche"))); } catch (e) { scelte = null; }
+  if (!scelte || !scelte.size) scelte = new Set(METRICHE.filter(m => m[2]).map(m => m[0]));
+
+  function elencoMetriche() {
+    const st = S.dati && S.dati.stats;
+    $("metriche").replaceChildren(...METRICHE.map(([id, etichetta, , calc]) => {
+      const l = document.createElement("label"), c = document.createElement("input");
+      c.type = "checkbox"; c.value = id; c.checked = scelte.has(id);
+      if (st) c.disabled = id === "data" ? !S.dataTesto : id === "salite" ? !S.dati.salite.length : !calc(st);
+      l.append(c, etichetta); return l;
+    }));
+  }
+  $("metriche").addEventListener("change", e => {
+    e.target.checked ? scelte.add(e.target.value) : scelte.delete(e.target.value);
+    try { localStorage.setItem("gpx3d-metriche", JSON.stringify([...scelte])); } catch (err) { /* ok anche senza */ }
+    testata();
+  });
+  elencoMetriche();
 
   // logo impresso su vista, resoconto e GIF (per cambiarlo basta sostituire docs/logo.png)
   { const im = new Image(); im.onload = () => { S.logo = im; }; im.src = "logo.png"; }
@@ -34,6 +71,8 @@
         + " · partenza alle " + new Date(g.inizio * 1000).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : "";
       S.terreno = null;
       $("vuoto").hidden = true; $("contenuto").hidden = false; $("opzioni").disabled = false;
+      S.dati.stats.pmax = Math.max(...S.dati.r.slope);
+      elencoMetriche();
       testata();
       await aggiorna(true);
     } catch (e) {
@@ -52,11 +91,13 @@
   // ---------- intestazione
   function testata() {
     const st = S.dati.stats;
-    S.figure = [[num(st.km, 1), "km", "distanza"], [num(st.dplus), "m", "dislivello +"], [num(st.emax), "m", "quota massima"]];
-    if (st.durata) S.figure.push([hms(st.durata), "h", "tempo totale"], [num(st.km / (st.durata / 3600), 1), "km/h", "media"]);
-    if (st.fcMedia) S.figure.push([num(st.fcMedia), "bpm", "FC media · max " + num(st.fcMax)]);
+    S.figure = METRICHE.filter(([id, , , calc]) => calc && scelte.has(id)).map(m => m[3](st)).filter(Boolean);
+    S.mostraData = scelte.has("data") && !!S.dataTesto;
+    S.mostraSalite = scelte.has("salite");
     $("h-titolo").textContent = S.titolo;
-    $("h-data").textContent = S.dataTesto;
+    $("h-data").textContent = S.dataTesto; $("h-data").hidden = !S.mostraData;
+    $("figs").hidden = !S.figure.length;
+    $("salite").hidden = !S.mostraSalite;
     $("figs").replaceChildren(...S.figure.map(([v, u, l]) => {
       const d = document.createElement("div"); d.className = "fig";
       const b = document.createElement("b"); b.textContent = v;

@@ -22,26 +22,26 @@ const Esporta = (() => {
 
   // titolo + numeri principali in alto a sinistra (per vista e GIF)
   function intestazioneCompatta(ctx, S, w, fs, x) {
-    const T = S.tema, st = S.dati.stats;
+    const T = S.tema;
     ctx.save();
     ctx.font = `700 ${fs}px "${T.fontTitoli}", sans-serif`; ctx.textBaseline = "top";
     ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = fs * .3;
     ctx.fillStyle = gradiente(ctx, x, 0, x + Math.min(ctx.measureText(S.titolo).width, w * .8), 0, T.gradiente);
     testoACapo(ctx, S.titolo, x, x * .7, w * .8, fs * 1.08, 1);
     ctx.font = `500 ${fs * .45}px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.testo;
-    ctx.fillText(`${num(st.km, 1)} km  ·  ${num(st.dplus)} m D+  ·  max ${num(st.emax)} m` +
-      (st.durata ? `  ·  ${hms(st.durata)} h` : ""), x, x * .7 + fs * 1.25);
+    ctx.fillText(S.figure.slice(0, 5).map(f => `${f[0]} ${f[1]}`).join("  ·  "), x, x * .7 + fs * 1.25);
     ctx.restore();
   }
 
   // resoconto completo in formato 4:5 (1080 × 1350 o più alto se serve)
   async function resoconto(S) {
-    const T = S.tema, st = S.dati.stats, sal = S.dati.salite, W = 1080, M = 56, IW = W - 2 * M;
+    const T = S.tema, sal = S.mostraSalite ? S.dati.salite : [], W = 1080, M = 56, IW = W - 2 * M;
+    const figs = S.figure, righeFig = Math.ceil(figs.length / 3), HF = righeFig ? righeFig * 80 + 16 : 0;
     const misura = document.createElement("canvas").getContext("2d");
     misura.font = `700 64px "${T.fontTitoli}", sans-serif`;
     const righeTitolo = Math.min(2, Math.ceil(misura.measureText(S.titolo).width / IW));
     const H3 = 600, HP = 210, HS = sal.length ? 96 : 0;
-    const H = Math.max(1350, M + 30 + righeTitolo * 70 + 46 + 176 + H3 + 24 + HP + (HS ? HS + 20 : 0) + 60 + M);
+    const H = Math.max(1350, M + 30 + righeTitolo * 70 + (S.mostraData ? 46 : 10) + HF + 16 + H3 + 24 + HP + (HS ? HS + 20 : 0) + 60 + M);
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
     ctx.fillStyle = T.sfondo; ctx.fillRect(0, 0, W, H);
@@ -59,11 +59,11 @@ const Esporta = (() => {
     ctx.fillStyle = gradiente(ctx, M, 0, W - M, 0, T.gradiente);
     y += testoACapo(ctx, S.titolo, M, y, IW, 70, 2) + 4;
     ctx.font = `400 22px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.tenue;
-    ctx.fillText(S.dataTesto || "", M, y); y += 46;
+    if (S.mostraData) { ctx.fillText(S.dataTesto, M, y); y += 46; } else y += 10;
     // statistiche (3 × 2)
     ctx.strokeStyle = T.griglia; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke();
-    const figs = S.figure.slice(0, 6), colW = IW / 3;
+    const colW = IW / 3;
     figs.forEach((f, i) => {
       const fx = M + (i % 3) * colW, fy = y + 16 + Math.floor(i / 3) * 80;
       ctx.font = `700 40px "${T.fontTitoli}", sans-serif`;
@@ -74,8 +74,8 @@ const Esporta = (() => {
       ctx.fillText(f[1], fx + vw + 6, fy + 16);
       ctx.font = `400 17px "${T.fontTesto}", sans-serif`; ctx.fillText(f[2], fx, fy + 44);
     });
-    y += 176;
-    ctx.beginPath(); ctx.moveTo(M, y - 8); ctx.lineTo(W - M, y - 8); ctx.stroke();
+    y += HF;
+    if (HF) { ctx.beginPath(); ctx.moveTo(M, y - 8); ctx.lineTo(W - M, y - 8); ctx.stroke(); }
     // vista 3D con riquadri e logo
     y += 8;
     const img3d = Scena.istantanea(IW * 2, H3 * 2);
