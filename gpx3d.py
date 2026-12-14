@@ -21,8 +21,21 @@ from plotly.subplots import make_subplots
 
 R_TERRA = 6371000.0
 PASSO_M = 25.0          # ricampionamento ogni 25 m
+# Tema "ciano": cambia qui i colori di tutta la pagina
+TEMA = dict(
+    sfondo="#06141c",        # inchiostro blu-petrolio
+    pannello="#0b2230",
+    griglia="#123545",
+    testo="#d7f5fb",
+    tenue="#7fa9b8",
+    gradiente=["#a5f3fc", "#22d3ee", "#0ea5e9", "#6366f1"],   # testi in evidenza
+    accento="#22d3ee",
+    font_titoli="Space Grotesk",
+    font_testo="Inter",
+)
+
 SCALE = {
-    "quota":    [[0, "#2f7d6d"], [.35, "#9cc25a"], [.65, "#e8c14a"], [1, "#d8572a"]],
+    "quota":    [[0, "#1e3a8a"], [.3, "#0ea5e9"], [.6, "#22d3ee"], [.85, "#a5f3fc"], [1, "#f0abfc"]],
     "pendenza": [[0, "#2b6cb0"], [.45, "#9fb7c9"], [.5, "#e6dccb"], [.75, "#f0a43a"], [1, "#c0262d"]],
     "fc":       [[0, "#4c8fd6"], [.4, "#7cc47a"], [.7, "#f2b33d"], [1, "#d7263d"]],
 }
@@ -195,28 +208,35 @@ def costruisci(nome, r, stats, colore, rilievo, terreno=None, fotogrammi=150):
             opacity=0.55, showscale=False, hoverinfo="skip", flatshading=True),
             row=1, col=1)
         fig.add_trace(go.Scatter3d(x=km(r["x"]), y=km(r["y"]), z=np.zeros(N), mode="lines",
-                                   line=dict(color="#0b1310", width=2), hoverinfo="skip"), row=1, col=1)
+                                   line=dict(color="#020a0e", width=2), hoverinfo="skip"), row=1, col=1)
 
     fig.add_trace(go.Scatter3d(
         x=km(r["x"]), y=km(r["y"]), z=Z(z), mode="lines",
         line=dict(color=val, colorscale=scala, cmin=cmin, cmax=cmax, width=7,
-                  colorbar=dict(title=titolo, len=0.5, y=0.75, thickness=12)),
+                  colorbar=dict(title=dict(text=titolo, font=dict(color=TEMA["tenue"])), len=0.5, y=0.75,
+                               thickness=10, outlinewidth=0, tickfont=dict(color=TEMA["tenue"]))),
         text=hover, hovertemplate="%{text}<extra></extra>"), row=1, col=1)
     fig.add_trace(go.Scatter3d(x=[km(r["x"][0])], y=[km(r["y"][0])], z=[Z(z[0])], mode="markers",
                                marker=dict(size=5, color="white"), hoverinfo="skip"), row=1, col=1)
 
     # profilo altimetrico
-    fig.add_trace(go.Scatter(x=r["d"], y=r["z"], mode="lines", fill="tozeroy",
-                             line=dict(color="#e0702b", width=2), fillcolor="rgba(224,112,43,.25)",
-                             text=hover, hovertemplate="%{text}<extra></extra>"), row=2, col=1)
+    profilo = dict(x=r["d"], y=r["z"], mode="lines", fill="tozeroy",
+                   line=dict(color=TEMA["accento"], width=2.5),
+                   text=hover, hovertemplate="%{text}<extra></extra>")
+    try:   # riempimento sfumato (plotly >= 5.20)
+        tr = go.Scatter(**profilo, fillgradient=dict(type="vertical", colorscale=[
+            [0, "rgba(14,165,233,0)"], [0.6, "rgba(34,211,238,.25)"], [1, "rgba(165,243,252,.55)"]]))
+    except ValueError:
+        tr = go.Scatter(**profilo, fillcolor="rgba(34,211,238,.22)")
+    fig.add_trace(tr, row=2, col=1)
 
     # marker mobili (3D + profilo) per la riproduzione
     fig.add_trace(go.Scatter3d(x=[km(r["x"][0])], y=[km(r["y"][0])], z=[Z(z[0])], mode="markers",
-                               marker=dict(size=7, color="#e0702b", line=dict(color="white", width=2)),
+                               marker=dict(size=7, color=TEMA["accento"], line=dict(color="white", width=2)),
                                hoverinfo="skip"), row=1, col=1)
     i3d = len(fig.data) - 1
     fig.add_trace(go.Scatter(x=[r["d"][0]], y=[r["z"][0]], mode="markers",
-                             marker=dict(size=10, color="#e0702b", line=dict(color="white", width=2)),
+                             marker=dict(size=11, color=TEMA["accento"], line=dict(color="white", width=2)),
                              hoverinfo="skip"), row=2, col=1)
     i2d = len(fig.data) - 1
 
@@ -225,46 +245,113 @@ def costruisci(nome, r, stats, colore, rilievo, terreno=None, fotogrammi=150):
         go.Scatter3d(x=[km(r["x"][i])], y=[km(r["y"][i])], z=[Z(z[i])]),
         go.Scatter(x=[r["d"][i]], y=[r["z"][i]])]) for k, i in enumerate(idx)]
 
-    # titolo e statistiche
-    righe = [f"{stats['km']:.1f} km", f"D+ {stats['dplus']:.0f} m", f"max {stats['emax']:.0f} m"]
+    # statistiche per l'intestazione HTML: (valore, unità, etichetta)
+    figure = [(f"{stats['km']:.1f}", "km", "distanza"),
+              (f"{stats['dplus']:.0f}", "m", "dislivello +"),
+              (f"{stats['emax']:.0f}", "m", "quota massima")]
     if stats["durata"]:
-        righe += [hms(stats["durata"]) + " h", f"{stats['km'] / (stats['durata'] / 3600):.1f} km/h"]
+        figure += [(hms(stats["durata"]), "h", "tempo totale"),
+                   (f"{stats['km'] / (stats['durata'] / 3600):.1f}", "km/h", "media")]
     if stats["fc_media"]:
-        righe.append(f"FC {stats['fc_media']:.0f}/{stats['fc_max']:.0f} bpm")
-    salite = trova_salite(r["d"], r["z"])
-    testo_salite = "   ·   ".join(
-        f"Salita {n + 1}: km {r['d'][s]:.1f}→{r['d'][e]:.1f}, +{r['z'][e] - r['z'][s]:.0f} m "
-        f"({(r['z'][e] - r['z'][s]) / ((r['d'][e] - r['d'][s]) * 10):.1f}%)"
-        for n, (s, e) in enumerate(salite))
+        figure.append((f"{stats['fc_media']:.0f}", "bpm", f"FC media · max {stats['fc_max']:.0f}"))
+    salite = [dict(n=n + 1, da=r["d"][s], a=r["d"][e], dplus=r["z"][e] - r["z"][s],
+                   pend=(r["z"][e] - r["z"][s]) / ((r["d"][e] - r["d"][s]) * 10), top=r["z"][e])
+              for n, (s, e) in enumerate(trova_salite(r["d"], r["z"]))]
+    info = dict(nome=nome, figure=figure, salite=salite)
 
     span = max(np.ptp(r["x"]), np.ptp(r["y"])) / 1000
     fig.update_layout(
-        title=dict(text=f"<b>{nome}</b><br><sup>{'  ·  '.join(righe)}<br>{testo_salite}</sup>", x=0.02),
-        template="plotly_dark", paper_bgcolor="#16241f", plot_bgcolor="#16241f",
-        font=dict(family="Barlow, system-ui, sans-serif"), showlegend=False,
-        height=950, margin=dict(l=10, r=10, t=110, b=40),
+        template="plotly_dark", paper_bgcolor=TEMA["sfondo"], plot_bgcolor=TEMA["sfondo"],
+        font=dict(family=f"{TEMA['font_testo']}, system-ui, sans-serif", color=TEMA["tenue"]),
+        hoverlabel=dict(bgcolor=TEMA["pannello"], bordercolor=TEMA["accento"],
+                        font=dict(color=TEMA["testo"])),
+        showlegend=False, height=880, margin=dict(l=10, r=10, t=10, b=40),
         scene=dict(
-            xaxis=dict(title="", showbackground=False, gridcolor="#2a3a33", showticklabels=False),
-            yaxis=dict(title="", showbackground=False, gridcolor="#2a3a33", showticklabels=False),
-            zaxis=dict(title="", showbackground=False, gridcolor="#2a3a33", showticklabels=False),
+            xaxis=dict(title="", showbackground=False, gridcolor=TEMA["griglia"], showticklabels=False),
+            yaxis=dict(title="", showbackground=False, gridcolor=TEMA["griglia"], showticklabels=False),
+            zaxis=dict(title="", showbackground=False, gridcolor=TEMA["griglia"], showticklabels=False),
             aspectmode="manual",
             aspectratio=dict(x=np.ptp(r["x"]) / 1000 / span, y=np.ptp(r["y"]) / 1000 / span,
                              z=max(0.15, Z(z).max() / 1000 / span)),
             camera=dict(eye=dict(x=-0.9, y=-1.3, z=0.9))),
-        xaxis=dict(title="km", gridcolor="#2a3a33"), yaxis=dict(title="m", gridcolor="#2a3a33"),
-        updatemenus=[dict(type="buttons", x=0.02, y=0.30, xanchor="left", direction="left",
-                          bgcolor="#f1ebe0", font=dict(color="#16241f"),
+        xaxis=dict(title="km", gridcolor=TEMA["griglia"], zeroline=False),
+        yaxis=dict(title="m", gridcolor=TEMA["griglia"], zeroline=False),
+        updatemenus=[dict(type="buttons", showactive=False, x=0.02, y=0.30, xanchor="left", direction="left",
+                          bgcolor=TEMA["pannello"], bordercolor=TEMA["accento"],
+                          font=dict(color=TEMA["gradiente"][0]),
                           buttons=[dict(label="▶ Riproduci", method="animate",
                                         args=[None, dict(frame=dict(duration=60, redraw=True),
                                                          transition=dict(duration=0), fromcurrent=True)]),
                                    dict(label="❚❚ Pausa", method="animate",
                                         args=[[None], dict(mode="immediate", frame=dict(duration=0))])])],
-        sliders=[dict(x=0.25, y=0.31, len=0.73, currentvalue=dict(visible=False), tickcolor="#16241f",
-                      font=dict(color="#16241f"),
+        sliders=[dict(x=0.25, y=0.31, len=0.73, currentvalue=dict(visible=False), tickcolor=TEMA["sfondo"],
+                      bgcolor=TEMA["griglia"], activebgcolor=TEMA["accento"], bordercolor=TEMA["sfondo"],
+                      font=dict(color=TEMA["sfondo"]),
                       steps=[dict(label="", method="animate", args=[[str(k)], dict(mode="immediate",
                               frame=dict(duration=0, redraw=True))]) for k in range(len(idx))])],
     )
-    return fig
+    return fig, info
+
+
+# ---------------------------------------------------------------- pagina HTML
+def scrivi_html(fig, info, out):
+    """Intestazione su misura (testi a gradiente) + grafico Plotly sotto."""
+    from html import escape
+    T = TEMA
+    grad = ", ".join(T["gradiente"])
+    fig_html = fig.to_html(full_html=False, include_plotlyjs="cdn", auto_play=False,
+                           config=dict(displaylogo=False, scrollZoom=True))
+    figure = "".join(
+        f'<div class="fig"><b>{escape(v)}<small>{escape(u)}</small></b><span>{escape(l)}</span></div>'
+        for v, u, l in info["figure"])
+    salite = "".join(
+        f'<div class="salita"><span>Salita {c["n"]} · km {c["da"]:.1f} → {c["a"]:.1f}</span>'
+        f'<b>+{c["dplus"]:.0f} m</b><span>{c["pend"]:.1f}% medio, fino a {c["top"]:.0f} m</span></div>'
+        for c in info["salite"])
+    font_url = "&".join(f"family={f.replace(' ', '+')}:wght@400;500;700"
+                        for f in dict.fromkeys([T["font_titoli"], T["font_testo"]]))
+    pagina = f"""<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{escape(info['nome'])} · gpx3d</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?{font_url}&display=swap" rel="stylesheet">
+<style>
+:root{{--bg:{T['sfondo']};--pan:{T['pannello']};--ink:{T['testo']};--mut:{T['tenue']};
+  --line:{T['griglia']};--grad:linear-gradient(100deg,{grad})}}
+*{{box-sizing:border-box}}
+body{{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "{T['font_testo']}",system-ui,sans-serif}}
+header{{padding:28px clamp(16px,4vw,40px) 8px;
+  background:radial-gradient(1200px 320px at 0 0,rgba(34,211,238,.14),transparent 70%)}}
+.marchio{{font:500 13px/1 "{T['font_titoli']}",sans-serif;letter-spacing:.04em;color:var(--mut)}}
+.marchio i{{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--grad);
+  vertical-align:middle;margin-right:8px}}
+h1,.fig b{{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}}
+h1{{font:700 clamp(30px,5vw,50px)/1.05 "{T['font_titoli']}",sans-serif;margin:10px 0 18px}}
+.figs{{display:flex;flex-wrap:wrap;gap:10px 30px;padding:14px 0;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line)}}
+.fig b{{display:block;font:700 30px/1.1 "{T['font_titoli']}",sans-serif}}
+.fig small{{font-size:15px;margin-left:3px;-webkit-text-fill-color:var(--mut)}}
+.fig span,.salita span{{font-size:13px;color:var(--mut)}}
+.salite{{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}}
+.salita{{position:relative;background:var(--pan);border:1px solid var(--line);border-radius:8px;
+  padding:10px 14px 10px 18px;display:grid;gap:2px;overflow:hidden}}
+.salita::before{{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--grad)}}
+.salita b{{font:700 22px/1.1 "{T['font_titoli']}",sans-serif;color:var(--ink)}}
+main{{padding:0 clamp(4px,2vw,24px)}}
+footer{{padding:4px clamp(16px,4vw,40px) 24px;font-size:12px;color:var(--mut)}}
+</style></head><body>
+<header>
+ <div class="marchio"><i></i>gpx3d</div>
+ <h1>{escape(info['nome'])}</h1>
+ <div class="figs">{figure}</div>
+ <div class="salite">{salite}</div>
+</header>
+<main>{fig_html}</main>
+<footer>Trascina per ruotare · rotella per lo zoom · tasto destro per spostare</footer>
+</body></html>"""
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(pagina)
 
 
 # ---------------------------------------------------------------- modalità interattiva
@@ -389,10 +476,9 @@ def main():
             terreno = scarica_terreno(r, centro, a.zoom)
         except Exception as e:
             print(f"Non riesco a scaricare il terreno ({e}): faccio la versione con la tenda.")
-    fig = costruisci(nome, r, stats, a.colore, a.rilievo, terreno)
+    fig, info = costruisci(nome, r, stats, a.colore, a.rilievo, terreno)
     out = a.output or os.path.splitext(a.gpx)[0] + "_3d.html"
-    fig.write_html(out, include_plotlyjs="cdn", auto_play=False,
-                   config=dict(displaylogo=False, scrollZoom=True))
+    scrivi_html(fig, info, out)
     print("Salvato:", out)
     if not a.no_apri:
         webbrowser.open("file://" + os.path.abspath(out))
