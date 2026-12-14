@@ -77,6 +77,7 @@ const GPX = (() => {
       sl[i] = dd > 0 ? (r.z[b] - r.z[a]) / dd * 100 : 0;
     }
     r.slope = smussa(sl, 2);
+    r.t0 = haTempo ? t0 : null;              // ora assoluta della partenza (secondi), per le foto
     r.N = N;
     let emin = Infinity, emax = -Infinity;
     for (const v of ele) { if (v < emin) emin = v; if (v > emax) emax = v; }

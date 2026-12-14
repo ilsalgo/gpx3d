@@ -16,7 +16,7 @@ const Disegno = (() => {
   }
 
   // profilo altimetrico nel rettangolo (x, y, w, h); restituisce le funzioni di conversione
-  function profilo(ctx, x, y, w, h, r, tema, { cursore = null, fs = 12 } = {}) {
+  function profilo(ctx, x, y, w, h, r, tema, { cursore = null, fs = 12, segni = [] } = {}) {
     const pad = { l: fs * 3.4, r: 8, t: 8, b: fs * 2 };
     let zmax = 0; for (const z of r.z) if (z > zmax) zmax = z;
     const top = Math.max(200, Math.ceil(zmax / 200) * 200), dmax = r.d[r.N - 1];
@@ -44,6 +44,16 @@ const Disegno = (() => {
     for (let i = 0; i < r.N; i += passo) { const px = X(r.d[i]), py = Y(r.z[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
     ctx.lineTo(X(dmax), Y(r.z[r.N - 1]));
     ctx.strokeStyle = gradiente(ctx, X(0), 0, X(dmax), 0, tema.gradiente.slice(1)); ctx.lineWidth = fs / 5; ctx.stroke();
+    // segnaposto delle foto: numero in un cerchio, appena sopra la linea
+    for (const { idx, n } of segni) {
+      const sx = X(r.d[idx]), sy = Y(r.z[idx]), rr = fs * 0.85, cy = Math.max(y + rr + 1, sy - rr * 2.2);
+      ctx.strokeStyle = tema.testo; ctx.lineWidth = 1; ctx.globalAlpha = .7;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, cy + rr); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(sx, cy, rr, 0, 7); ctx.fillStyle = tema.accento; ctx.fill();
+      ctx.lineWidth = fs / 6; ctx.strokeStyle = "#fff"; ctx.stroke();
+      ctx.fillStyle = "#06141c"; ctx.font = `700 ${fs}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(n, sx, cy + fs * 0.05);
+    }
     if (cursore !== null) {
       const cx = X(r.d[cursore]), cy = Y(r.z[cursore]);
       ctx.strokeStyle = tema.testo; ctx.globalAlpha = .6; ctx.lineWidth = 1;

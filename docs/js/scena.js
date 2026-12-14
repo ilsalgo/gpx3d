@@ -2,6 +2,7 @@
 const Scena = (() => {
   let R3, scene, cam, ctl, canvas;
   let gruppo = null, cur, pin, stato = null, ci = 0, K = 1, Zf = v => v, zTraccia = null;
+  let segni = [], gruppoSegni = null;       // segnaposto delle foto: [{ idx, n }]
 
   function init(cv) {
     canvas = cv;
@@ -108,11 +109,45 @@ const Scena = (() => {
     start.position.copy(P(0)); gruppo.add(start);
 
     cur.material.color.set(tema.accento); pin.material.color.set(tema.accento);
+    disegnaSegni();
     if (reinquadra) inquadra();
     vaiA(Math.min(ci, r.N - 1));
   }
 
   function inquadra() { cam.position.set(-95, 125, 170); ctl.target.set(0, 5, 0); ctl.update(); }
+
+  // etichetta tonda col numero della foto (sempre visibile, anche dietro i rilievi)
+  function etichetta(n, colore) {
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d");
+    g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fillStyle = colore; g.fill();
+    g.lineWidth = 10; g.strokeStyle = "#ffffff"; g.stroke();
+    g.fillStyle = "#06141c"; g.font = "bold 70px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(n, 64, 68);
+    const t = new THREE.CanvasTexture(c);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false }));
+    sp.renderOrder = 10; sp.scale.set(0.055, 0.055, 1);   // dimensione fissa rispetto all'altezza della vista
+    return sp;
+  }
+
+  function disegnaSegni() {
+    if (gruppoSegni) { scene.remove(gruppoSegni); gruppoSegni.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
+    gruppoSegni = null;
+    if (!stato || !segni.length) return;
+    gruppoSegni = new THREE.Group();
+    for (const { idx, n } of segni) {
+      const p = stato.P(idx), alto = p.clone(); alto.y += 14;
+      const asta = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, alto]),
+        new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, depthTest: false }));
+      asta.renderOrder = 9;
+      const base = new THREE.Mesh(new THREE.SphereGeometry(.9, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      base.position.copy(p);
+      const sp = etichetta(n, stato.tema.accento); sp.position.copy(alto);
+      gruppoSegni.add(asta, base, sp);
+    }
+    scene.add(gruppoSegni);
+  }
+  function segnaposti(lista) { segni = lista; disegnaSegni(); }
 
   function vaiA(i) {
     if (!stato) return;
@@ -144,5 +179,5 @@ const Scena = (() => {
     return out;
   }
 
-  return { init, imposta, vaiA, istantanea, inquadra, get indice() { return ci; } };
+  return { init, imposta, vaiA, istantanea, inquadra, segnaposti, get indice() { return ci; } };
 })();
