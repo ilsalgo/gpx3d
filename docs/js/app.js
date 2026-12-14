@@ -4,7 +4,7 @@
   const { num, hms, gradiente, profilo } = Disegno;
   const S = {                         // stato della pagina
     dati: null, terreno: null, titolo: "", tema: TEMI.ciano, nomeTema: "ciano", colore: "quota",
-    ex: 2.5, usaTerreno: true, foto: null, note: "", logo: null, figure: [], dataTesto: "",
+    ex: 2.5, usaTerreno: true, foto: [], segni: [], note: "", logo: null, figure: [], dataTesto: "",
     mostraData: true, mostraSalite: true,
   };
 
@@ -70,6 +70,8 @@
       S.dataTesto = g.inizio ? new Date(g.inizio * 1000).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
         + " · partenza alle " + new Date(g.inizio * 1000).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : "";
       S.terreno = null;
+      for (const f of S.foto) f.pos = Foto.posiziona(f, S.dati);   // nuova traccia: riposiziona le foto
+      riordinaFoto();
       $("vuoto").hidden = true; $("contenuto").hidden = false; $("opzioni").disabled = false;
       S.dati.stats.pmax = Math.max(...S.dati.r.slope);
       elencoMetriche();
@@ -85,7 +87,8 @@
   document.addEventListener("drop", e => {
     const f = [...e.dataTransfer.files];
     const gpx = f.find(x => /\.gpx$/i.test(x.name)), img = f.find(x => x.type.startsWith("image/"));
-    if (gpx) apriGpx(gpx); else if (img && S.dati) apriFoto(img);
+    const imgs = f.filter(x => x.type.startsWith("image/"));
+    if (gpx) apriGpx(gpx); else if (imgs.length && S.dati) aggiungiFoto(imgs);
   });
 
   // ---------- intestazione
@@ -162,7 +165,7 @@
     const dpr = Math.min(devicePixelRatio, 2), w = pc.clientWidth, h = pc.clientHeight;
     pc.width = w * dpr; pc.height = h * dpr;
     const ctx = pc.getContext("2d"); ctx.scale(dpr, dpr);
-    conv = profilo(ctx, 0, 0, w, h, S.dati.r, S.tema, { cursore: Scena.indice, fs: 12 });
+    conv = profilo(ctx, 0, 0, w, h, S.dati.r, S.tema, { cursore: Scena.indice, fs: 12, segni: S.segni });
   }
   new ResizeObserver(() => S.dati && disegnaProfilo()).observe(pc);
   function suProfilo(e) {
@@ -206,15 +209,57 @@
   $("rilievo").addEventListener("change", () => aggiorna());
   $("terreno").addEventListener("change", e => { S.usaTerreno = e.target.checked; aggiorna(true); });
 
-  function apriFoto(file) {
-    const im = new Image();
-    im.onload = () => { S.foto = im; $("img-foto").src = im.src; $("riq-foto").hidden = false; $("togli-foto").hidden = false; extra(); };
-    im.src = URL.createObjectURL(file);
+  // ---------- foto: fino a Foto.MAX, numerate nell'ordine in cui si incontrano lungo il percorso
+  async function aggiungiFoto(files) {
+    const scarti = [];
+    for (const file of files) {
+      if (S.foto.length >= Foto.MAX) { scarti.push(`${file.name}: massimo ${Foto.MAX} foto`); continue; }
+      try {
+        const f = await Foto.leggi(file);
+        f.pos = Foto.posiziona(f, S.dati);
+        S.foto.push(f);
+      } catch (e) { scarti.push(`${file.name}: ${e.message}`); }
+    }
+    $("file-foto").value = "";
+    riordinaFoto();
+    $("foto-stato").textContent = testoStatoFoto() + (scarti.length ? " Non aggiunte: " + scarti.join("; ") + "." : "");
   }
-  $("file-foto").addEventListener("change", e => e.target.files[0] && apriFoto(e.target.files[0]));
-  $("togli-foto").addEventListener("click", () => { S.foto = null; $("riq-foto").hidden = true; $("togli-foto").hidden = true; $("file-foto").value = ""; extra(); });
+  function testoStatoFoto() {
+    const n = S.foto.length, sul = S.foto.filter(f => f.pos.idx !== null).length;
+    if (!n) return `Fino a ${Foto.MAX} foto. Se hanno la posizione GPS (o l'ora dello scatto) compaiono numerate sul tracciato.`;
+    return `${n} di ${Foto.MAX} foto, ${sul} sul tracciato.`;
+  }
+  function riordinaFoto() {
+    S.foto.sort((a, b) => (a.pos.idx ?? 1e9) - (b.pos.idx ?? 1e9));
+    S.foto.forEach((f, i) => f.n = i + 1);
+    S.segni = S.foto.filter(f => f.pos.idx !== null).map(f => ({ idx: f.pos.idx, n: f.n }));
+    for (const f of S.foto) {
+      const p = f.pos, r = S.dati.r;
+      f.didascalia = p.idx === null ? p.motivo.charAt(0).toUpperCase() + p.motivo.slice(1)
+        : `km ${num(r.d[p.idx], 1)} · ${num(r.z[p.idx])} m` + (p.modo === "ora" ? " · posizione stimata dall'ora" : "");
+    }
+    Scena.segnaposti(S.segni);
+    $("galleria").replaceChildren(...S.foto.map(f => {
+      const fig = document.createElement("figure");
+      fig.className = "miniatura" + (f.pos.idx === null ? " senza" : "");
+      const im = document.createElement("img"); im.src = f.url; im.alt = `Foto ${f.n}`;
+      const nn = document.createElement("span"); nn.className = "num"; nn.textContent = f.n;
+      const x = document.createElement("button"); x.className = "togli"; x.textContent = "×"; x.setAttribute("aria-label", `Togli la foto ${f.n}`);
+      x.addEventListener("click", e => { e.stopPropagation(); S.foto.splice(S.foto.indexOf(f), 1); URL.revokeObjectURL(f.url); riordinaFoto(); $("foto-stato").textContent = testoStatoFoto(); });
+      const cap = document.createElement("figcaption"); cap.textContent = f.didascalia;
+      fig.append(im, nn, x, cap);
+      if (f.pos.idx !== null) fig.addEventListener("click", () => { ferma(); Scena.vaiA(f.pos.idx); disegnaProfilo(); hud(); });
+      return fig;
+    }));
+    $("galleria").hidden = !S.foto.length;
+    $("togli-foto").hidden = !S.foto.length;
+    $("btn-foto").classList.toggle("pieno", S.foto.length >= Foto.MAX);
+    extra();
+  }
+  $("file-foto").addEventListener("change", e => e.target.files.length && aggiungiFoto([...e.target.files]));
+  $("togli-foto").addEventListener("click", () => { S.foto.forEach(f => URL.revokeObjectURL(f.url)); S.foto = []; riordinaFoto(); $("foto-stato").textContent = testoStatoFoto(); });
   $("note").addEventListener("input", e => { S.note = e.target.value.trim(); $("riq-note").textContent = S.note; $("riq-note").hidden = !S.note; extra(); });
-  function extra() { $("extra").hidden = !S.foto && !S.note; disegnaProfilo(); }
+  function extra() { $("extra").hidden = !S.foto.length && !S.note; if (S.dati) disegnaProfilo(); }
 
   // ---------- esportazioni
   function progresso(p, testo) {

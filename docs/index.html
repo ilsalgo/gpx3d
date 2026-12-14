@@ -46,12 +46,13 @@
     </section>
 
     <section>
-      <h2>Riquadri <small>(facoltativi)</small></h2>
+      <h2>Foto e note <small>(facoltative)</small></h2>
       <div class="riga">
-        <label class="btn" for="file-foto">Aggiungi foto</label>
-        <input type="file" id="file-foto" accept="image/*" hidden>
-        <button class="btn" id="togli-foto" hidden>Togli foto</button>
+        <label class="btn" for="file-foto" id="btn-foto">Aggiungi foto</label>
+        <input type="file" id="file-foto" accept="image/*" multiple hidden>
+        <button class="btn" id="togli-foto" hidden>Togli tutte</button>
       </div>
+      <p class="nota" id="foto-stato">Fino a 6 foto. Se hanno la posizione GPS (o l'ora dello scatto) compaiono numerate sul tracciato.</p>
       <textarea id="note" rows="3" maxlength="280" placeholder="Note: compagni di giro, meteo, ricordi…"></textarea>
     </section>
 
@@ -97,7 +98,7 @@
       <span class="aiuto">Trascina per ruotare · rotella o pizzico per lo zoom · tasto destro per spostare</span>
     </div>
     <div class="extra" id="extra" hidden>
-      <div class="riquadro foto" id="riq-foto" hidden><img id="img-foto" alt="Foto del giro"></div>
+      <div class="galleria" id="galleria" hidden></div>
       <div class="riquadro note" id="riq-note" hidden></div>
     </div>
     <canvas id="profilo" aria-label="Profilo altimetrico"></canvas>
@@ -107,11 +108,13 @@
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script src="vendor/gif.js"></script>
+<script src="vendor/exifr.lite.umd.js"></script>
 <script src="js/temi.js"></script>
 <script src="js/gpx.js"></script>
 <script src="js/terreno.js"></script>
 <script src="js/disegno.js"></script>
 <script src="js/scena.js"></script>
+<script src="js/foto.js"></script>
 <script src="js/esporta.js"></script>
 <script src="js/app.js"></script>
 </body>

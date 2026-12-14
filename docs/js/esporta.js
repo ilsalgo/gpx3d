@@ -40,7 +40,7 @@ const Esporta = (() => {
     const misura = document.createElement("canvas").getContext("2d");
     misura.font = `700 64px "${T.fontTitoli}", sans-serif`;
     const righeTitolo = Math.min(2, Math.ceil(misura.measureText(S.titolo).width / IW));
-    const HX = (S.foto || S.note) ? 200 : 0;            // fascia foto + note
+    const HX = schemaFascia(S, IW).h;                          // fascia foto + note
     const H3 = HX ? 500 : 600, HP = 210, HS = sal.length ? 96 : 0;   // con la fascia la vista si accorcia
     const H = Math.max(1350, M + 30 + righeTitolo * 70 + (S.mostraData ? 46 : 10) + HF + 16 + H3 + 24 + (HX ? HX + 24 : 0) + HP + (HS ? HS + 20 : 0) + 60 + M);
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -88,7 +88,7 @@ const Esporta = (() => {
     y += H3 + 24;
     if (HX) { fascia(ctx, S, M, y, IW, HX); y += HX + 24; }
     // profilo
-    profilo(ctx, M, y, IW, HP, S.dati.r, T, { fs: 17 });
+    profilo(ctx, M, y, IW, HP, S.dati.r, T, { fs: 17, segni: S.segni });
     y += HP + 20;
     // salite
     if (sal.length) {
@@ -114,18 +114,50 @@ const Esporta = (() => {
   }
 
   // fascia foto + note sotto la vista 3D (fuori dalla vista: non copre il tracciato)
+  // disposizione della fascia: una riga fino a 3 foto, due righe da 4 a 6
+  function schemaFascia(S, w) {
+    const n = S.foto.length, gap = 14;
+    if (!n) return { h: S.note ? 160 : 0, n, gap };
+    const larga = n === 1 && !S.note;
+    const spazio = S.note ? w * 0.62 : w, cols = n <= 3 ? n : 3, rows = Math.ceil(n / cols);
+    const lato = larga ? 220 : Math.min(rows === 1 ? 220 : 150, (spazio - (cols - 1) * gap) / cols);
+    return { n, gap, larga, cols, rows, lato, fw: larga ? w : lato, fh: larga ? 220 : lato,
+             usata: larga ? w : cols * lato + (cols - 1) * gap, h: larga ? 220 : rows * lato + (rows - 1) * gap };
+  }
+
   function fascia(ctx, S, x, y, w, h) {
-    const T = S.tema, gap = 16;
-    const wf = S.foto ? (S.note ? Math.round(h * 1.35) : w) : 0;
-    if (S.foto) {
-      ctx.save(); rettangoloTondo(ctx, x, y, wf, h, 14); ctx.clip();
-      const im = S.foto, r = Math.max(wf / im.naturalWidth, h / im.naturalHeight);
-      ctx.drawImage(im, x + (wf - im.naturalWidth * r) / 2, y + (h - im.naturalHeight * r) / 2, im.naturalWidth * r, im.naturalHeight * r);
-      ctx.restore();
-      ctx.strokeStyle = T.griglia; ctx.lineWidth = 1.5; rettangoloTondo(ctx, x, y, wf, h, 14); ctx.stroke();
+    const T = S.tema, foto = S.foto, n = foto.length, L = schemaFascia(S, w);
+    let usata = 0;
+    if (n) {
+      const { fw, fh, gap, cols } = L;
+      foto.forEach((f, i) => {
+        const fx = x + (i % cols) * (fw + gap), oy = y + Math.floor(i / cols) * (fh + gap);
+        ctx.save(); rettangoloTondo(ctx, fx, oy, fw, fh, 12); ctx.clip();
+        const im = f.img, r = Math.max(fw / im.naturalWidth, fh / im.naturalHeight);
+        ctx.drawImage(im, fx + (fw - im.naturalWidth * r) / 2, oy + (fh - im.naturalHeight * r) / 2, im.naturalWidth * r, im.naturalHeight * r);
+        // didascalia in basso
+        const fsC = Math.max(12, Math.min(16, fw / 11));
+        const sf = ctx.createLinearGradient(0, oy + fh - fsC * 2.6, 0, oy + fh);
+        sf.addColorStop(0, "rgba(0,0,0,0)"); sf.addColorStop(1, "rgba(0,0,0,.75)");
+        ctx.fillStyle = sf; ctx.fillRect(fx, oy + fh - fsC * 2.6, fw, fsC * 2.6);
+        if (f.pos.idx !== null) {
+          ctx.fillStyle = "#fff"; ctx.font = `500 ${fsC}px "${T.fontTesto}", sans-serif`; ctx.textBaseline = "bottom";
+          const lungo = `km ${num(S.dati.r.d[f.pos.idx], 1)} · ${num(S.dati.r.z[f.pos.idx])} m`;
+          ctx.fillText(ctx.measureText(lungo).width < fw - 20 ? lungo : `km ${num(S.dati.r.d[f.pos.idx], 1)}`, fx + 10, oy + fh - 8);
+        }
+        ctx.restore();
+        ctx.strokeStyle = T.griglia; ctx.lineWidth = 1.5; rettangoloTondo(ctx, fx, oy, fw, fh, 12); ctx.stroke();
+        // numero
+        const rr = Math.max(13, Math.min(18, fw / 9)), cx = fx + rr + 8, cy = oy + rr + 8;
+        ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fillStyle = f.pos.idx !== null ? T.accento : T.tenue; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.stroke();
+        ctx.fillStyle = "#06141c"; ctx.font = `700 ${rr * 1.1}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(f.n, cx, cy + 1); ctx.textAlign = "left";
+      });
+      usata = L.usata;
     }
     if (S.note) {
-      const bx = x + (wf ? wf + gap : 0), bw = w - (wf ? wf + gap : 0), pad = 20, fs = 21;
+      const bx = x + (usata ? usata + 16 : 0), bw = w - (usata ? usata + 16 : 0), pad = 20, fs = 21;
       ctx.fillStyle = T.pannello; rettangoloTondo(ctx, bx, y, bw, h, 14); ctx.fill();
       ctx.save(); rettangoloTondo(ctx, bx, y, bw, h, 14); ctx.clip();
       ctx.fillStyle = gradiente(ctx, 0, y, 0, y + h, T.gradiente); ctx.fillRect(bx, y, 6, h); ctx.restore();
