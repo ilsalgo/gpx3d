@@ -20,16 +20,25 @@ const Esporta = (() => {
     await jpg(cv, nomeFile(S.titolo, "_3d.jpg"));
   }
 
-  // titolo + numeri principali in alto a sinistra (per vista e GIF)
+  // titolo + numeri principali in alto a sinistra (per vista e GIF), senza finire sotto il logo
   function intestazioneCompatta(ctx, S, w, fs, x) {
-    const T = S.tema;
+    const T = S.tema, maxW = w - x - fs * 3.2;
     ctx.save();
-    ctx.font = `700 ${fs}px "${T.fontTitoli}", sans-serif`; ctx.textBaseline = "top";
-    ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = fs * .3;
-    ctx.fillStyle = gradiente(ctx, x, 0, x + Math.min(ctx.measureText(S.titolo).width, w * .8), 0, T.gradiente);
-    testoACapo(ctx, S.titolo, x, x * .7, w - x - fs * 3.6, fs * 1.08, 1);   // lascia spazio al logo
-    ctx.font = `500 ${fs * .45}px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.testo;
-    ctx.fillText(S.figure.slice(0, 5).map(f => `${f[0]} ${f[1]}${f[3] ? " " + f[3] : ""}`).join("  ·  "), x, x * .7 + fs * 1.25);
+    ctx.textBaseline = "top"; ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = fs * .3;
+    ctx.font = `700 ${fs}px "${T.fontTitoli}", sans-serif`;
+    ctx.fillStyle = gradiente(ctx, x, 0, x + Math.min(ctx.measureText(S.titolo).width, maxW), 0, T.gradiente);
+    let y = x * .7;
+    y += testoACapo(ctx, S.titolo, x, y, maxW, fs * 1.1, 2) + fs * .2;
+    // numeri: tanti per riga quanti ne stanno, al massimo due righe
+    const fs2 = fs * .45;
+    ctx.font = `400 ${fs2}px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.testo;
+    const voci = S.figure.map(f => `${f[0]} ${f[1]}${f[3] ? " " + f[3] : ""}`), righe = [""];
+    for (const v of voci) {
+      const prova = righe[righe.length - 1] ? righe[righe.length - 1] + "  ·  " + v : v;
+      if (ctx.measureText(prova).width <= maxW) righe[righe.length - 1] = prova;
+      else if (righe.length < 2) righe.push(v);
+    }
+    righe.forEach((r, i) => ctx.fillText(r, x, y + i * fs2 * 1.5));
     ctx.restore();
   }
 
@@ -176,7 +185,7 @@ const Esporta = (() => {
         Scena.vaiA(Math.round(f / (fotogrammi - 1) * (r.N - 1)));
         const cv = Scena.istantanea(w, h, f / fotogrammi * Math.PI * 2 * 0.5);
         const ctx = cv.getContext("2d");
-        intestazioneCompatta(ctx, S, w, 30, 26);
+        intestazioneCompatta(ctx, S, w, 26, 26);
         logoAlto(ctx, S.logo, w - 18, 16, 52);
         G.addFrame(ctx, { copy: true, delay: f === fotogrammi - 1 ? 1500 : 80 });
       onProg(0.4 * f / fotogrammi, "Preparo i fotogrammi");

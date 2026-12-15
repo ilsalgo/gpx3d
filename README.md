@@ -20,7 +20,7 @@ cd docs && python3 -m http.server 8000      # poi apri http://localhost:8000
 
 Struttura: `docs/js/gpx.js` (lettura ed elaborazione), `terreno.js`, `scena.js` (three.js),
 `disegno.js` (profilo e disegni su canvas), `foto.js` (EXIF e posizione delle foto), `esporta.js`, `app.js`, `temi.js`.
-Librerie incluse in `docs/vendor/`: three.js 0.147, gif.js 0.2.0 ed exifr 7.1.3 (licenza MIT).
+Librerie incluse in `docs/vendor/`: three.js 0.147, gif.js 0.2.0 ed exifr 7.1.3 (licenza MIT). Carattere: Space Mono, incluso in `docs/fonts/` (SIL Open Font License).
 
 ## Script Python (cartella `python/`)
 Versione da riga di comando, utile per generare pagine in serie.

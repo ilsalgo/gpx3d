@@ -1,11 +1,11 @@
 /* gpx3d — i colori arrivano dal tema scelto (app.js imposta le variabili) */
 :root{--bg:#06141c;--pan:#0b2230;--line:#123545;--ink:#d7f5fb;--mut:#7fa9b8;--acc:#22d3ee;
   --grad:linear-gradient(100deg,#a5f3fc,#22d3ee,#0ea5e9,#6366f1);--alone:rgba(34,211,238,.14);
-  --ft:"Space Grotesk";--fb:"Inter"}
+  --ft:"Space Mono";--fb:"Space Mono"}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--fb),system-ui,sans-serif;
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--fb),system-ui,sans-serif;
   display:grid;grid-template-columns:300px minmax(0,1fr);overflow-x:clip}
 @media (max-width:860px){body{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -42,7 +42,7 @@ input[type=text],textarea{width:100%;background:var(--bg);border:1px solid var(-
 .interruttore small{color:var(--mut);font-size:12px;width:100%}
 .esporta{display:grid;gap:8px}
 .metriche{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
-.metriche label{display:flex;align-items:center;gap:8px;min-height:34px;font-size:14px;cursor:pointer}
+.metriche label{display:flex;align-items:center;gap:7px;min-height:32px;font-size:12px;letter-spacing:-.02em;line-height:1.25;cursor:pointer}
 .metriche input{width:18px;height:18px;accent-color:var(--acc);flex:none}
 .metriche label:has(input:disabled){opacity:.4;cursor:default}
 .progresso{height:28px;border-radius:8px;background:var(--bg);border:1px solid var(--line);position:relative;overflow:hidden}
