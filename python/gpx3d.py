@@ -33,7 +33,7 @@ TEMI = {
         alone="rgba(34,211,238,.14)",
         riempimento=["rgba(14,165,233,0)", "rgba(34,211,238,.25)", "rgba(165,243,252,.55)"],
         scala_quota=[[0, "#1e3a8a"], [.3, "#0ea5e9"], [.6, "#22d3ee"], [.85, "#a5f3fc"], [1, "#f0abfc"]],
-        font_titoli="Space Grotesk", font_testo="Inter",
+        font_titoli="Space Mono", font_testo="Space Mono",
     ),
     "terra": dict(                       # caldo, colori del sentiero
         descrizione="terra · verde bosco con testi a gradiente sabbia-arancio",
@@ -44,7 +44,7 @@ TEMI = {
         alone="rgba(224,112,43,.13)",
         riempimento=["rgba(224,112,43,0)", "rgba(224,112,43,.22)", "rgba(243,181,98,.5)"],
         scala_quota=[[0, "#2f7d6d"], [.35, "#9cc25a"], [.65, "#e8c14a"], [1, "#d8572a"]],
-        font_titoli="Barlow Condensed", font_testo="Barlow",
+        font_titoli="Space Mono", font_testo="Space Mono",
     ),
 }
 TEMA = dict(TEMI["ciano"])     # tema attivo, cambiato da usa_tema()
@@ -330,7 +330,7 @@ def scrivi_html(fig, info, out):
         f'<div class="salita"><span>Salita {c["n"]} · km {c["da"]:.1f} → {c["a"]:.1f}</span>'
         f'<b>+{c["dplus"]:.0f} m</b><span>{c["pend"]:.1f}% medio, fino a {c["top"]:.0f} m</span></div>'
         for c in info["salite"])
-    font_url = "&".join(f"family={f.replace(' ', '+')}:wght@400;500;700"
+    font_url = "&".join(f"family={f.replace(' ', '+')}:wght@400;700"
                         for f in dict.fromkeys([T["font_titoli"], T["font_testo"]]))
     pagina = f"""<!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">

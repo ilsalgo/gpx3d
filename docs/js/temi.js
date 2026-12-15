@@ -8,7 +8,7 @@ const TEMI = {
     riempimento: ["rgba(14,165,233,0)", "rgba(34,211,238,.25)", "rgba(165,243,252,.55)"],
     scalaQuota: [[0, "#1e3a8a"], [.3, "#0ea5e9"], [.6, "#22d3ee"], [.85, "#a5f3fc"], [1, "#f0abfc"]],
     terreno: [[0, "#0a1f2a"], [.5, "#173847"], [1, "#4d7a88"]],
-    fontTitoli: "Space Grotesk", fontTesto: "Inter",
+    fontTitoli: "Space Mono", fontTesto: "Space Mono",
   },
   terra: {
     nome: "Terra", sfondo: "#16241f", pannello: "#1d2e28", griglia: "#2a3a33",
@@ -18,7 +18,7 @@ const TEMI = {
     riempimento: ["rgba(224,112,43,0)", "rgba(224,112,43,.22)", "rgba(243,181,98,.5)"],
     scalaQuota: [[0, "#2f7d6d"], [.35, "#9cc25a"], [.65, "#e8c14a"], [1, "#d8572a"]],
     terreno: [[0, "#1d2b23"], [.5, "#3b4839"], [1, "#857b66"]],
-    fontTitoli: "Barlow Condensed", fontTesto: "Barlow",
+    fontTitoli: "Space Mono", fontTesto: "Space Mono",
   },
 };
 const SCALE_FISSE = {

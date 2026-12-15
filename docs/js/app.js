@@ -273,6 +273,7 @@
     pulsanti.forEach(b => b.disabled = true);
     progresso(0.05, testo);
     try {
+      await Promise.all(["400 16px", "700 16px"].map(f => document.fonts.load(`${f} "${S.tema.fontTesto}"`)));
       await document.fonts.ready;
       await fn((p, t) => progresso(p, t || testo));
       progresso(1, "Fatto: file scaricato");
