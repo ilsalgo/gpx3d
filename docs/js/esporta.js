@@ -24,7 +24,7 @@ const Esporta = (() => {
   function intestazioneCompatta(ctx, S, w, fs, x) {
     const T = S.tema, maxW = w - x - fs * 3.2;
     ctx.save();
-    ctx.textBaseline = "top"; ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = fs * .3;
+    ctx.textBaseline = "top"; ctx.shadowColor = T.scuro ? "rgba(0,0,0,.5)" : "rgba(255,255,255,.9)"; ctx.shadowBlur = fs * .3;
     ctx.font = `700 ${fs}px "${T.fontTitoli}", sans-serif`;
     ctx.fillStyle = gradiente(ctx, x, 0, x + Math.min(ctx.measureText(S.titolo).width, maxW), 0, T.gradiente);
     let y = x * .7;
@@ -45,7 +45,7 @@ const Esporta = (() => {
   // resoconto completo in formato 4:5 (1080 × 1350 o più alto se serve)
   async function resoconto(S) {
     const T = S.tema, sal = S.mostraSalite ? S.dati.salite : [], W = 1080, M = 56, IW = W - 2 * M;
-    const figs = S.figure, righeFig = Math.ceil(figs.length / 3), HF = righeFig ? righeFig * 80 + 16 : 0;
+    const figs = S.figure, righeFig = Math.ceil(figs.length / 3), HF = righeFig ? righeFig * 104 + 8 : 0;
     const misura = document.createElement("canvas").getContext("2d");
     misura.font = `700 64px "${T.fontTitoli}", sans-serif`;
     const righeTitolo = Math.min(2, Math.ceil(misura.measureText(S.titolo).width / IW));
@@ -56,12 +56,12 @@ const Esporta = (() => {
     const ctx = cv.getContext("2d");
     ctx.fillStyle = T.sfondo; ctx.fillRect(0, 0, W, H);
     const alone = ctx.createRadialGradient(0, 0, 0, 0, 0, 900);
-    alone.addColorStop(0, T.alone); alone.addColorStop(1, "rgba(0,0,0,0)");
+    alone.addColorStop(0, T.alone); alone.addColorStop(1, T.alone.replace(/[^,]+\)$/, "0)"));
     ctx.fillStyle = alone; ctx.fillRect(0, 0, W, H);
     let y = M;
     ctx.textBaseline = "top";
     // marchio
-    ctx.fillStyle = gradiente(ctx, M, 0, M + 24, 0, T.gradiente); ctx.fillRect(M, y + 7, 24, 4);
+    ctx.fillStyle = T.accento; rettangoloTondo(ctx, M, y + 6, 24, 8, 4); ctx.fill();
     ctx.font = `500 18px "${T.fontTitoli}", sans-serif`; ctx.fillStyle = T.tenue; ctx.fillText("gpx3d", M + 34, y);
     y += 36;
     // titolo
@@ -71,29 +71,23 @@ const Esporta = (() => {
     ctx.font = `400 22px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.tenue;
     if (S.mostraData) { ctx.fillText(S.dataTesto, M, y); y += 46; } else y += 10;
     // statistiche (3 × 2)
-    ctx.strokeStyle = T.griglia; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke();
-    const colW = IW / 3;
+    const colW = (IW - 24) / 3, tinte = [[T.m.primaryContainer, T.m.onPrimaryContainer], [T.m.secondaryContainer, T.m.onSecondaryContainer], [T.m.tertiaryContainer, T.m.onTertiaryContainer]];
     figs.forEach((f, i) => {
-      const fx = M + (i % 3) * colW, fy = y + 16 + Math.floor(i / 3) * 80;
-      ctx.font = `700 40px "${T.fontTitoli}", sans-serif`;
-      ctx.fillStyle = gradiente(ctx, fx, 0, fx + 200, 0, T.gradiente);
-      ctx.fillText(f[0], fx, fy);
+      const fx = M + (i % 3) * (colW + 12), fy = y + Math.floor(i / 3) * 104, [fondo, su] = tinte[(i + Math.floor(i / 3)) % 3];
+      ctx.fillStyle = fondo; rettangoloTondo(ctx, fx, fy, colW, 92, 28); ctx.fill();
+      ctx.fillStyle = su; ctx.font = `700 40px "${T.fontTitoli}", sans-serif`; ctx.fillText(f[0], fx + 24, fy + 14);
       const vw = ctx.measureText(f[0]).width;
-      ctx.font = `500 20px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.tenue;
-      ctx.fillText(f[1], fx + vw + 6, fy + 16);
-      ctx.font = `400 17px "${T.fontTesto}", sans-serif`; ctx.fillText(f[2], fx, fy + 44);
+      ctx.font = `500 20px "${T.fontTesto}", sans-serif`; ctx.fillText(f[1], fx + 24 + vw + 6, fy + 31);
+      ctx.font = `400 17px "${T.fontTesto}", sans-serif`; ctx.fillText(f[2], fx + 24, fy + 59);
     });
     y += HF;
-    if (HF) { ctx.beginPath(); ctx.moveTo(M, y - 8); ctx.lineTo(W - M, y - 8); ctx.stroke(); }
     // vista 3D con logo
     y += 8;
     const img3d = Scena.istantanea(IW * 2, H3 * 2);
-    ctx.save(); rettangoloTondo(ctx, M, y, IW, H3, 18); ctx.clip();
+    ctx.save(); rettangoloTondo(ctx, M, y, IW, H3, 36); ctx.clip();
     ctx.drawImage(img3d, M, y, IW, H3);
-    logoAlto(ctx, S.logo, M + IW - 18, y + 16, 66);
+    logoAlto(ctx, S.logo, M + IW - 24, y + 22, 66);
     ctx.restore();
-    ctx.strokeStyle = T.griglia; rettangoloTondo(ctx, M, y, IW, H3, 18); ctx.stroke();
     y += H3 + 24;
     if (HX) { fascia(ctx, S, M, y, IW, HX); y += HX + 24; }
     // profilo
@@ -104,15 +98,13 @@ const Esporta = (() => {
       const n = Math.min(sal.length, 3), cw = (IW - (n - 1) * 14) / n;
       sal.slice(0, n).forEach((c, i) => {
         const x = M + i * (cw + 14);
-        ctx.fillStyle = T.pannello; rettangoloTondo(ctx, x, y, cw, HS, 12); ctx.fill();
-        ctx.save(); rettangoloTondo(ctx, x, y, cw, HS, 12); ctx.clip();
-        ctx.fillStyle = gradiente(ctx, 0, y, 0, y + HS, T.gradiente); ctx.fillRect(x, y, 6, HS); ctx.restore();
+        ctx.fillStyle = T.pannello; rettangoloTondo(ctx, x, y, cw, HS, 24); ctx.fill(); ctx.textBaseline = "alphabetic";
         ctx.font = `400 16px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.tenue;
-        ctx.fillText(`Salita ${i + 1} · km ${num(c.da, 1)} → ${num(c.a, 1)}`, x + 20, y + 12);
+        ctx.fillText(`Salita ${i + 1} · km ${num(c.da, 1)} → ${num(c.a, 1)}`, x + 24, y + 31);
         ctx.font = `700 30px "${T.fontTitoli}", sans-serif`; ctx.fillStyle = T.testo;
-        ctx.fillText(`+${num(c.dplus)} m`, x + 20, y + 34);
+        ctx.fillText(`+${num(c.dplus)} m`, x + 24, y + 60);
         ctx.font = `400 16px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.tenue;
-        ctx.fillText(`${num(c.pend, 1)}% medio, fino a ${num(c.top)} m`, x + 20, y + 68);
+        ctx.fillText(`${num(c.pend, 1)}% medio, fino a ${num(c.top)} m`, x + 24, y + 82);
       });
       y += HS + 20;
     }
@@ -141,7 +133,7 @@ const Esporta = (() => {
       const { fw, fh, gap, cols } = L;
       foto.forEach((f, i) => {
         const fx = x + (i % cols) * (fw + gap), oy = y + Math.floor(i / cols) * (fh + gap);
-        ctx.save(); rettangoloTondo(ctx, fx, oy, fw, fh, 12); ctx.clip();
+        ctx.save(); rettangoloTondo(ctx, fx, oy, fw, fh, 24); ctx.clip();
         const im = f.img, r = Math.max(fw / im.naturalWidth, fh / im.naturalHeight);
         ctx.drawImage(im, fx + (fw - im.naturalWidth * r) / 2, oy + (fh - im.naturalHeight * r) / 2, im.naturalWidth * r, im.naturalHeight * r);
         // didascalia in basso
@@ -155,21 +147,18 @@ const Esporta = (() => {
           ctx.fillText(ctx.measureText(lungo).width < fw - 20 ? lungo : `km ${num(S.dati.r.d[f.pos.idx], 1)}`, fx + 10, oy + fh - 8);
         }
         ctx.restore();
-        ctx.strokeStyle = T.griglia; ctx.lineWidth = 1.5; rettangoloTondo(ctx, fx, oy, fw, fh, 12); ctx.stroke();
         // numero
         const rr = Math.max(13, Math.min(18, fw / 9)), cx = fx + rr + 8, cy = oy + rr + 8;
         ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fillStyle = f.pos.idx !== null ? T.accento : T.tenue; ctx.fill();
         ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.stroke();
-        ctx.fillStyle = "#06141c"; ctx.font = `700 ${rr * 1.1}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = f.pos.idx !== null ? T.suAccento : T.sfondo; ctx.font = `700 ${rr * 1.1}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText(f.n, cx, cy + 1); ctx.textAlign = "left";
       });
       usata = L.usata;
     }
     if (S.note) {
       const bx = x + (usata ? usata + 16 : 0), bw = w - (usata ? usata + 16 : 0), pad = 20, fs = 21;
-      ctx.fillStyle = T.pannello; rettangoloTondo(ctx, bx, y, bw, h, 14); ctx.fill();
-      ctx.save(); rettangoloTondo(ctx, bx, y, bw, h, 14); ctx.clip();
-      ctx.fillStyle = gradiente(ctx, 0, y, 0, y + h, T.gradiente); ctx.fillRect(bx, y, 6, h); ctx.restore();
+      ctx.fillStyle = T.pannello; rettangoloTondo(ctx, bx, y, bw, h, 28); ctx.fill();
       ctx.font = `400 ${fs}px "${T.fontTesto}", sans-serif`; ctx.fillStyle = T.testo; ctx.textBaseline = "top";
       testoACapo(ctx, S.note, bx + pad + 6, y + pad, bw - 2 * pad - 6, fs * 1.4, Math.floor((h - 2 * pad) / (fs * 1.4)));
     }

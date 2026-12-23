@@ -1,26 +1,38 @@
-// temi.js — stessi temi dello script Python (dizionario TEMI in python/gpx3d.py)
-const TEMI = {
-  ciano: {
-    nome: "Ciano", sfondo: "#06141c", pannello: "#0b2230", griglia: "#123545",
-    testo: "#d7f5fb", tenue: "#7fa9b8",
-    gradiente: ["#a5f3fc", "#22d3ee", "#0ea5e9", "#6366f1"],
-    accento: "#22d3ee", alone: "rgba(34,211,238,.14)",
-    riempimento: ["rgba(14,165,233,0)", "rgba(34,211,238,.25)", "rgba(165,243,252,.55)"],
-    scalaQuota: [[0, "#1e3a8a"], [.3, "#0ea5e9"], [.6, "#22d3ee"], [.85, "#a5f3fc"], [1, "#f0abfc"]],
-    terreno: [[0, "#0a1f2a"], [.5, "#173847"], [1, "#4d7a88"]],
-    fontTitoli: "Space Mono", fontTesto: "Space Mono",
-  },
-  terra: {
-    nome: "Terra", sfondo: "#16241f", pannello: "#1d2e28", griglia: "#2a3a33",
-    testo: "#f1ebe0", tenue: "#b9c4bd",
-    gradiente: ["#f6e7c8", "#f3b562", "#e0702b", "#c2410c"],
-    accento: "#e0702b", alone: "rgba(224,112,43,.13)",
-    riempimento: ["rgba(224,112,43,0)", "rgba(224,112,43,.22)", "rgba(243,181,98,.5)"],
-    scalaQuota: [[0, "#2f7d6d"], [.35, "#9cc25a"], [.65, "#e8c14a"], [1, "#d8572a"]],
-    terreno: [[0, "#1d2b23"], [.5, "#3b4839"], [1, "#857b66"]],
-    fontTitoli: "Space Mono", fontTesto: "Space Mono",
-  },
-};
+// temi.js — colori dinamici in stile Material You: da un solo colore di partenza nasce tutta la tavolozza
+// (lo script Python conserva i suoi due temi fissi)
+const SEMI = { ciano: ["Ciano", "#22d3ee"], terra: ["Terra", "#e0702b"], bosco: ["Bosco", "#4c9a3b"], viola: ["Viola", "#7c5cff"], rosa: ["Rosa", "#d8467f"] };
+const RUOLI = ["primary", "onPrimary", "primaryContainer", "onPrimaryContainer", "secondaryContainer", "onSecondaryContainer", "tertiary", "tertiaryContainer", "onTertiaryContainer",
+  "surface", "surfaceContainerLow", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest", "onSurface", "onSurfaceVariant", "outline", "outlineVariant",
+  "inverseSurface", "inverseOnSurface", "inversePrimary", "errorContainer", "onErrorContainer"];
+
+function creaTema(seme, scuro) {
+  const base = MCU.Hct.fromInt(MCU.argbFromHex(seme)), s = new MCU.SchemeTonalSpot(base, scuro, 0);
+  const m = {};
+  for (const k of RUOLI) m[k] = MCU.hexFromArgb(MCU.MaterialDynamicColors[k].getArgb(s));
+  // tracciato e terreno: stessa tinta, ma più satura per staccare dal rilievo
+  const viva = MCU.TonalPalette.fromHueAndChroma(base.hue, 72), terza = MCU.TonalPalette.fromHueAndChroma(s.tertiaryPalette.hue, 60);
+  const suolo = MCU.TonalPalette.fromHueAndChroma(base.hue, scuro ? 16 : 12);
+  const v = t => MCU.hexFromArgb(viva.tone(t)), z = t => MCU.hexFromArgb(terza.tone(t)), g = t => MCU.hexFromArgb(suolo.tone(t));
+  const rgba = (h, a) => `rgba(${hex2rgb(h).join(",")},${a})`;
+  return {
+    seme, scuro, m, sfondo: m.surface, vista: m.surfaceContainer, pannello: m.surfaceContainerHigh, griglia: m.outlineVariant, testo: m.onSurface, tenue: m.onSurfaceVariant,
+    gradiente: [m.primary, m.primary, m.primary, m.tertiary], accento: m.primary, suAccento: m.onPrimary, vivo: v(scuro ? 80 : 45),
+    alone: rgba(m.primary, .08), riempimento: [rgba(m.primary, .04), rgba(m.primary, .2), rgba(m.primary, .42)],
+    scalaQuota: scuro ? [[0, v(48)], [.4, v(66)], [.75, v(85)], [1, z(86)]] : [[0, v(58)], [.4, v(44)], [.75, v(30)], [1, z(34)]],
+    terreno: scuro ? [[0, g(14)], [.5, g(26)], [1, g(52)]] : [[0, g(66)], [.5, g(58)], [1, g(48)]],
+    fontTitoli: "Google Sans Flex", fontTesto: "Google Sans Flex",
+  };
+}
+
+// colori più adatti contenuti in una foto (lo stesso metodo che Android usa con lo sfondo)
+async function coloriDaFoto(file) {
+  const im = await createImageBitmap(file), k = Math.min(1, 128 / Math.max(im.width, im.height));
+  const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+  const ctx = c.getContext("2d"); ctx.drawImage(im, 0, 0, c.width, c.height); im.close();
+  const d = ctx.getImageData(0, 0, c.width, c.height).data, px = [];
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 250) px.push((255 << 24 | d[i] << 16 | d[i + 1] << 8 | d[i + 2]) >>> 0);
+  return MCU.Score.score(MCU.QuantizerCelebi.quantize(px, 128), { desired: 4 }).map(v => MCU.hexFromArgb(v));
+}
 const SCALE_FISSE = {
   pendenza: [[0, "#2b6cb0"], [.45, "#9fb7c9"], [.5, "#e6dccb"], [.75, "#f0a43a"], [1, "#c0262d"]],
   fc: [[0, "#4c8fd6"], [.4, "#7cc47a"], [.7, "#f2b33d"], [1, "#d7263d"]],

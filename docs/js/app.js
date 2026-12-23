@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const { num, hms, gradiente, profilo } = Disegno;
   const S = {                         // stato della pagina
-    dati: null, terreno: null, titolo: "", tema: TEMI.ciano, nomeTema: "ciano", colore: "quota",
+    dati: null, terreno: null, titolo: "", tema: null, seme: SEMI.ciano[1], luce: "auto", daFoto: [], colore: "quota",
     ex: 2.5, usaTerreno: true, foto: [], segni: [], note: "", logo: null, figure: [], dataTesto: "",
     mostraData: true, mostraSalite: true,
     modo: "resoconto", traccia: null, clip: [], formato: "9:16", satellite: true, scarto: 0, durata: 2.8, privacy: 200,
@@ -50,16 +50,50 @@
 
   Scena.init($("vista3d"));
 
-  // ---------- tema
+  // ---------- colori dinamici
+  const icona = n => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS(s.namespaceURI, "use"); s.setAttribute("class", "ic"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + n); s.append(u); return s; };
+  const notte = matchMedia("(prefers-color-scheme: dark)");
+  try {
+    const v = JSON.parse(localStorage.getItem("gpx3d-colori"));
+    if (/^#[0-9a-f]{6}$/i.test(v.seme)) S.seme = v.seme;
+    if (["auto", "chiaro", "scuro"].includes(v.luce)) S.luce = v.luce;
+    if (!Object.values(SEMI).some(x => x[1] === S.seme)) S.daFoto = [S.seme];
+  } catch (e) { /* prima visita */ }
   function applicaTema() {
-    const T = S.tema, st = document.documentElement.style;
-    const set = (k, v) => st.setProperty(k, v);
-    set("--bg", T.sfondo); set("--pan", T.pannello); set("--line", T.griglia); set("--ink", T.testo);
-    set("--mut", T.tenue); set("--acc", T.accento); set("--alone", T.alone);
-    set("--grad", `linear-gradient(100deg,${T.gradiente.join(",")})`);
-    set("--ft", `"${T.fontTitoli}"`); set("--fb", `"${T.fontTesto}"`);
+    const scuro = S.luce === "auto" ? notte.matches : S.luce === "scuro", st = document.documentElement.style;
+    S.tema = creaTema(S.seme, scuro);
+    for (const k in S.tema.m) st.setProperty("--" + k.replace(/[A-Z]/g, c => "-" + c.toLowerCase()), S.tema.m[k]);
+    st.colorScheme = scuro ? "dark" : "light";
+    document.querySelector("meta[name=theme-color]").content = S.tema.m.surface;
+    for (const b of $("seg-luce").children) b.setAttribute("aria-pressed", b.dataset.v === S.luce);
+    campioni();
+    try { localStorage.setItem("gpx3d-colori", JSON.stringify({ seme: S.seme, luce: S.luce })); } catch (e) { /* ok anche senza */ }
   }
+  function campioni() {
+    const voci = [...S.daFoto.map((c, i) => [`Dalla foto ${i + 1}`, c]), ...Object.values(SEMI)];
+    $("campioni").replaceChildren(...voci.map(([nome, seme]) => {
+      const b = document.createElement("button"), m = creaTema(seme, S.tema.scuro).m, i = document.createElement("i");
+      b.title = nome; b.setAttribute("aria-label", nome); b.setAttribute("aria-pressed", seme === S.seme);
+      i.style.background = `conic-gradient(${m.tertiary} 0 25%, ${m.secondaryContainer} 0 50%, ${m.primary} 0)`; i.style.rotate = "90deg"; b.append(i);
+      b.addEventListener("click", () => { S.seme = seme; cambiaColori(); $("campioni").children[voci.findIndex(v => v[1] === seme)].focus(); });
+      return b;
+    }));
+  }
+  function cambiaColori() { applicaTema(); if (S.dati) aggiorna(); }
   applicaTema();
+  notte.addEventListener("change", () => { if (S.luce === "auto" && !lavoro) cambiaColori(); });
+  $("file-colori").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try {
+      S.daFoto = await coloriDaFoto(f); S.seme = S.daFoto[0]; cambiaColori();
+      $("colori-stato").textContent = "Colori presi dalla foto: prova anche gli altri campioni.";
+    } catch (err) { $("colori-stato").textContent = "Non riesco a leggere questa immagine: prova con un JPG o un PNG."; }
+  });
+
+  // parte piena dei cursori
+  const riempi = i => i.style.setProperty("--p", (i.value - i.min) / (i.max - i.min));
+  document.querySelectorAll("input[type=range]").forEach(riempi);
+  document.addEventListener("input", e => e.target.type === "range" && riempi(e.target));
 
   // ---------- caricamento GPX
   async function apriGpx(file) {
@@ -183,11 +217,12 @@
 
   // ---------- riproduzione
   let anim = null;
-  function ferma() { if (anim) cancelAnimationFrame(anim); anim = null; $("play").textContent = "▶ Riproduci"; }
+  function statoPlay(ic, testo) { const e = document.createElement("span"); e.textContent = testo; $("play").replaceChildren(icona(ic), e); }
+  function ferma() { if (anim) cancelAnimationFrame(anim); anim = null; statoPlay("play_arrow", "Riproduci"); }
   $("play").addEventListener("click", () => {
     if (anim) return ferma();
     const r = S.dati.r; let i = Scena.indice >= r.N - 1 ? 0 : Scena.indice, ultimo = performance.now();
-    $("play").textContent = "❚❚ Pausa";
+    statoPlay("pause", "Pausa");
     const passo = t => {
       i += (t - ultimo) * r.N / 12000; ultimo = t;     // circa 12 secondi per tutto il giro
       if (i >= r.N - 1) { Scena.vaiA(r.N - 1); disegnaProfilo(); hud(); return ferma(); }
@@ -207,7 +242,7 @@
       cb(b.dataset.v);
     });
   }
-  segmenti("seg-tema", v => { S.nomeTema = v; S.tema = TEMI[v]; applicaTema(); aggiorna(); });
+  segmenti("seg-luce", v => { S.luce = v; cambiaColori(); });
   segmenti("seg-colore", v => { S.colore = v; aggiorna(); });
   $("rilievo").addEventListener("input", e => { S.ex = +e.target.value; $("rilievo-v").textContent = "×" + num(S.ex, 1).replace(",0", ""); });
   $("rilievo").addEventListener("change", () => aggiorna());
@@ -255,7 +290,7 @@
       fig.className = "miniatura" + (f.pos.idx === null ? " senza" : "");
       const im = document.createElement("img"); im.src = f.url; im.alt = `Foto ${f.n}`;
       const nn = document.createElement("span"); nn.className = "num"; nn.textContent = f.n;
-      const x = document.createElement("button"); x.className = "togli"; x.textContent = "×"; x.setAttribute("aria-label", `Togli la foto ${f.n}`);
+      const x = document.createElement("button"); x.className = "togli"; x.append(icona("close")); x.setAttribute("aria-label", `Togli la foto ${f.n}`);
       x.addEventListener("click", e => { e.stopPropagation(); S.foto.splice(S.foto.indexOf(f), 1); URL.revokeObjectURL(f.url); riordinaFoto(); $("foto-stato").textContent = testoStatoFoto(); });
       const cap = document.createElement("figcaption"); cap.textContent = f.didascalia;
       fig.append(im, nn, x, cap);
@@ -381,7 +416,7 @@
       parte.append(
         campo("Usa da (s)", "number", { min: 0, step: .5 }, +c.da.toFixed(1), i => { c.da = Math.min(Math.max(0, i.valueAsNumber || 0), Math.max(0, c.a - .5)); }),
         campo("a (s)", "number", { min: 0, step: .5 }, +c.a.toFixed(1), i => { c.a = Math.max(Math.min(c.durata, i.valueAsNumber || c.durata), Math.min(c.durata, c.da + .5)); }));
-      const x = crea("button", "togli", "×"); x.setAttribute("aria-label", "Togli " + c.nome);
+      const x = crea("button", "togli"); x.append(icona("close")); x.setAttribute("aria-label", "Togli " + c.nome);
       x.addEventListener("click", () => { c.chiudi(); S.clip.splice(S.clip.indexOf(c), 1); aggiornaClip(); });
       li.append(mini, info, x, campi); righe.push(li);
     }
@@ -412,7 +447,7 @@
     Scena.pausa(true); $("annulla-video").hidden = false; progressoVideo(0, "Preparo…");
     try {
       await Promise.all(["400 42px", "700 92px"].map(f => document.fonts.load(`${f} "${S.tema.fontTesto}"`)));
-      const r = await Video.crea({ clip: S.clip, T: S.traccia, formato: S.formato, durata: S.durata, satellite: S.satellite, rilievo: 1.3, privacy: S.privacy, tema: S.tema, logo: S.logo },
+      const r = await Video.crea({ clip: S.clip, T: S.traccia, formato: S.formato, durata: S.durata, satellite: S.satellite, rilievo: 1.3, privacy: S.privacy, tema: { ...creaTema(S.seme, true), accento: creaTema(S.seme, true).vivo }, logo: S.logo },
         progressoVideo, lavoro.signal);
       urlVideo = URL.createObjectURL(r.blob);
       $("video-finale").src = urlVideo; $("scarica-video").href = urlVideo; $("scarica-video").download = Esporta.nomeFile(S.titolo, `_${S.formato.replace(":", "x")}.mp4`);

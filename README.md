@@ -6,13 +6,18 @@ Pubblicato con GitHub Pages: carichi un file GPX e lo vedi in 3D sul terreno ver
 Tutto avviene nel browser: il file non viene inviato a nessun server.
 
 - titolo personalizzabile (di partenza quello del GPX)
-- temi **ciano** e **terra**, colore per quota, pendenza o frequenza cardiaca, rilievo regolabile
+- colori dinamici in stile Material You, chiaro o scuro; tracciato colorato per quota, pendenza o frequenza cardiaca, rilievo regolabile
 - terreno vero dalle tile Terrarium di AWS Open Data (se non disponibili: "tenda" colorata)
 - metriche a scelta con caselle di spunta (distanza, dislivelli, quote, pendenza massima, tempo, velocità, FC, data, salite)
 - fino a 6 foto e delle note, in una fascia sotto la vista 3D; le foto con posizione GPS (o, in mancanza, con l'ora dello scatto) compaiono numerate sul tracciato e sul profilo
 - due modalità: **Resoconto** (immagini e GIF) e **Video**
 - esportazioni del resoconto: **JPG della vista**, **JPG del resoconto** (formato 4:5), **GIF animata**
 - il logo (`docs/logo.png`) viene impresso su vista, resoconto e GIF: per cambiarlo basta sostituire il file
+
+### Colori
+Grafica in stile Material You: da un colore di partenza (campione o foto) nasce tutta la tavolozza, usata da pagina, tracciato,
+esportazioni e animazioni con i colori del tema. Aspetto chiaro, scuro o automatico; la scelta resta salvata nel browser.
+Gli script Python mantengono i loro due temi fissi.
 
 ### Modalità Video
 Unisce le clip girate durante il giro; tra una e l'altra un'animazione mostra lo spostamento sulla mappa 3D.
@@ -34,7 +39,8 @@ Struttura: `docs/js/gpx.js` (lettura ed elaborazione), `terreno.js`, `scena.js` 
 `disegno.js` (profilo e disegni su canvas), `foto.js` (EXIF e posizione delle foto), `esporta.js`,
 `mappa.js` (animazione della mappa per i video), `video.js` (clip e creazione del video), `app.js`, `temi.js`.
 Librerie incluse in `docs/vendor/`: three.js 0.147, gif.js 0.2.0 ed exifr 7.1.3 (licenza MIT);
-mediabunny 1.66.8 e il suo codificatore AAC (MPL-2.0, con FFmpeg LGPL 2.1), licenze in `docs/vendor/licenze/`. Carattere: Space Mono, incluso in `docs/fonts/` (SIL Open Font License).
+mediabunny 1.66.8 e il suo codificatore AAC (MPL-2.0, con FFmpeg LGPL 2.1), material-color-utilities 0.4.0 e icone Material Symbols (Apache 2.0): licenze in `docs/vendor/licenze/`.
+Carattere: Google Sans Flex (OFL 1.1); gli script Python usano Space Mono (OFL 1.1).
 
 ## Script Python (cartella `python/`)
 Versione da riga di comando, utile per generare pagine in serie.
