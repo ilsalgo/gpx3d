@@ -6,6 +6,7 @@
     dati: null, terreno: null, titolo: "", tema: TEMI.ciano, nomeTema: "ciano", colore: "quota",
     ex: 2.5, usaTerreno: true, foto: [], segni: [], note: "", logo: null, figure: [], dataTesto: "",
     mostraData: true, mostraSalite: true,
+    modo: "resoconto", traccia: null, clip: [], formato: "9:16", satellite: true, scarto: 0, durata: 2.8, privacy: 200,
   };
 
   // ---------- metriche a scelta: [id, etichetta nel pannello, attiva di default, calcolo]
@@ -62,16 +63,17 @@
 
   // ---------- caricamento GPX
   async function apriGpx(file) {
-    if (!file) return;
+    if (!file || lavoro) return;                      // niente cambi mentre si crea un video
     try {
       const g = GPX.leggi(await file.text(), file.name);
       S.dati = GPX.elabora(g);
+      S.traccia = Mappa.traccia(g);
       S.titolo = g.nome; $("titolo").value = g.nome;
       S.dataTesto = g.inizio ? new Date(g.inizio * 1000).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
         + " · partenza alle " + new Date(g.inizio * 1000).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : "";
       S.terreno = null;
       for (const f of S.foto) f.pos = Foto.posiziona(f, S.dati);   // nuova traccia: riposiziona le foto
-      riordinaFoto();
+      riordinaFoto(); togliRisultato(); aggiornaClip();
       $("vuoto").hidden = true; $("contenuto").hidden = false; $("opzioni").disabled = false;
       S.dati.stats.pmax = Math.max(...S.dati.r.slope);
       elencoMetriche();
@@ -88,7 +90,9 @@
     const f = [...e.dataTransfer.files];
     const gpx = f.find(x => /\.gpx$/i.test(x.name)), img = f.find(x => x.type.startsWith("image/"));
     const imgs = f.filter(x => x.type.startsWith("image/"));
-    if (gpx) apriGpx(gpx); else if (imgs.length && S.dati) aggiungiFoto(imgs);
+    const video = f.filter(x => x.type.startsWith("video/") || /\.(mp4|mov|m4v)$/i.test(x.name));
+    if (video.length) { scegliModo("video"); (async () => { if (gpx) await apriGpx(gpx); if (S.dati) aggiungiClip(video); })(); }
+    else if (gpx) apriGpx(gpx); else if (imgs.length && S.dati) { scegliModo("resoconto"); aggiungiFoto(imgs); }
   });
 
   // ---------- intestazione
@@ -209,6 +213,14 @@
   $("rilievo").addEventListener("change", () => aggiorna());
   $("terreno").addEventListener("change", e => { S.usaTerreno = e.target.checked; aggiorna(true); });
 
+  // segnaposto sul tracciato e sul profilo: le foto nel resoconto, le clip nel video
+  function segni() {
+    S.segni = S.modo === "video" ? S.clip.filter(c => c.ok).map(c => ({ idx: indiceKm((c.d0 + c.d1) / 2000), n: c.n }))
+      : S.foto.filter(f => f.pos.idx !== null).map(f => ({ idx: f.pos.idx, n: f.n }));
+    Scena.segnaposti(S.segni);
+  }
+  function indiceKm(km) { const d = S.dati.r.d; let i = 0; while (i < d.length - 1 && d[i + 1] <= km) i++; return i; }
+
   // ---------- foto: fino a Foto.MAX, numerate nell'ordine in cui si incontrano lungo il percorso
   async function aggiungiFoto(files) {
     const scarti = [];
@@ -232,13 +244,12 @@
   function riordinaFoto() {
     S.foto.sort((a, b) => (a.pos.idx ?? 1e9) - (b.pos.idx ?? 1e9));
     S.foto.forEach((f, i) => f.n = i + 1);
-    S.segni = S.foto.filter(f => f.pos.idx !== null).map(f => ({ idx: f.pos.idx, n: f.n }));
     for (const f of S.foto) {
       const p = f.pos, r = S.dati.r;
       f.didascalia = p.idx === null ? p.motivo.charAt(0).toUpperCase() + p.motivo.slice(1)
         : `km ${num(r.d[p.idx], 1)} · ${num(r.z[p.idx])} m` + (p.modo === "ora" ? " · posizione stimata dall'ora" : "");
     }
-    Scena.segnaposti(S.segni);
+    segni();
     $("galleria").replaceChildren(...S.foto.map(f => {
       const fig = document.createElement("figure");
       fig.className = "miniatura" + (f.pos.idx === null ? " senza" : "");
@@ -288,6 +299,135 @@
   $("esp-vista").addEventListener("click", () => esegui(null, "Creo il JPG della vista…", () => Esporta.vista(S)));
   $("esp-resoconto").addEventListener("click", () => esegui(null, "Creo il resoconto…", () => Esporta.resoconto(S)));
   $("esp-gif").addEventListener("click", () => esegui(null, "Preparo i fotogrammi…", p => Esporta.gif(S, p)));
+
+  // ---------- video: clip collocate sulla traccia e unite con animazioni sulla mappa
+  let lavoro = null, urlVideo = null;                 // lavoro = AbortController del video in corso
+  function scegliModo(v) {
+    if (lavoro) return;
+    S.modo = v; document.body.dataset.modo = v;
+    for (const b of $("seg-modo").children) b.setAttribute("aria-pressed", b.dataset.v === v);
+    if (S.dati) { segni(); disegnaProfilo(); }
+  }
+  segmenti("seg-modo", scegliModo);
+  segmenti("seg-formato", v => { S.formato = v; });
+  segmenti("seg-mappa", v => { S.satellite = v === "satellite"; });
+  $("durata").addEventListener("input", e => { S.durata = +e.target.value; $("durata-v").textContent = num(S.durata, 1) + " s"; });
+  $("privacy").addEventListener("input", e => { S.privacy = +e.target.value; $("privacy-v").textContent = S.privacy ? num(S.privacy) + " m" : "no"; });
+  $("privacy").addEventListener("change", () => aggiornaClip());
+  $("scarto").addEventListener("change", e => { S.scarto = Number.isFinite(e.target.valueAsNumber) ? e.target.valueAsNumber : 0; aggiornaClip(); });
+  $("file-clip").addEventListener("change", async e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) await aggiungiClip(f); });
+
+  // messaggio sempre visibile in fondo allo schermo
+  function avviso(testo, errore = false) {
+    $("avviso").hidden = !testo; $("avviso").classList.toggle("errore", errore); $("avviso-testo").textContent = testo || "";
+  }
+  $("avviso-chiudi").addEventListener("click", () => avviso(""));
+
+  let leggo = false;
+  async function aggiungiClip(files) {
+    if (leggo || lavoro) return;
+    if (!Video.supportato()) { avviso("Questo browser non può creare video. Usa Chrome o Edge aggiornati e apri la pagina da localhost o in HTTPS.", true); return; }
+    leggo = true; $("btn-clip").classList.add("pieno"); $("crea-video").disabled = true;
+    const scarti = []; let doppie = 0;
+    for (const [i, f] of files.entries()) {
+      $("clip-stato").textContent = `Leggo la clip ${i + 1} di ${files.length}…`; avviso($("clip-stato").textContent + " " + f.name);
+      if (S.clip.some(c => c.nome === f.name && c.file.size === f.size)) { doppie++; continue; }
+      try { S.clip.push(await Video.leggi(f)); } catch (e) { scarti.push(`${f.name}: ${e.message}`); }
+    }
+    leggo = false; $("btn-clip").classList.remove("pieno");
+    aggiornaClip();
+    const nuove = files.length - scarti.length - doppie, fuori = S.clip.filter(c => !c.ok).length;
+    const righe = [];
+    if (scarti.length) righe.push("Non aggiunte:\n" + scarti.join("\n"));
+    if (doppie) righe.push(`Già presenti: ${doppie}.`);
+    if (nuove) righe.push(`Clip aggiunte: ${nuove}.`);
+    if (fuori) righe.push(`Fuori dall'orario del giro: ${fuori}. Correggi l'inizio della ripresa nell'elenco.`);
+    if (!scarti.length && S.clip.length - fuori < 2) righe.push("Per creare il video servono almeno due clip sul percorso.");
+    avviso(righe.join("\n"), scarti.length > 0 || fuori > 0);
+    if (nuove) document.querySelector(".officina").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const due = v => String(v).padStart(2, "0");
+  const perCampo = t => { const d = new Date(t * 1000); return `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}T${due(d.getHours())}:${due(d.getMinutes())}:${due(d.getSeconds())}`; };
+  function crea(tag, classe, testo) { const e = document.createElement(tag); if (classe) e.className = classe; if (testo !== undefined) e.textContent = testo; return e; }
+  function campo(etichetta, tipo, attr, valore, cambia) {
+    const l = crea("label", "", etichetta), i = crea("input"); i.type = tipo; Object.assign(i, attr); i.value = valore;
+    i.addEventListener("change", () => { cambia(i); aggiornaClip(); }); l.append(i); return l;
+  }
+
+  function aggiornaClip() {
+    if (!S.dati) return;
+    const T = S.traccia, el = $("elenco-clip");
+    if (!T) { $("clip-stato").textContent = "Questo GPX non ha gli orari: senza non posso collocare le clip. Esporta il GPX originale dell'attività."; $("btn-clip").classList.add("pieno"); $("crea-video").disabled = true; el.replaceChildren(); return; }
+    if (!leggo) $("btn-clip").classList.remove("pieno");
+    Video.colloca(S.clip, T, S.scarto);
+    S.clip.forEach((c, i) => c.n = i + 1);
+    let lista = [], errore = "";
+    try { lista = Video.tratti(S.clip, T, S.privacy).lista; } catch (e) { errore = e.message; }
+    let v = -1;
+    const righe = [];
+    for (const c of S.clip) {
+      if (c.ok) {
+        const s = lista[v++];
+        if (v > 0) righe.push(crea("li", "tratto", s ? `Animazione sulla mappa: ${num((s.a - s.da) / 1000, 1)} km` : "Clip vicine: si passa senza animazione"));
+      }
+      const li = crea("li", c.ok ? "" : "senza"), mini = crea("div", "mini"), im = crea("img"); im.src = c.mini; im.alt = "";
+      mini.append(im, crea("span", "num", c.n));
+      const info = crea("div"); info.append(crea("b", "", c.nome));
+      info.append(c.ok ? crea("span", "dove", `km ${num(c.d0 / 1000, 1)} · ${new Date((c.t + c.da) * 1000).toLocaleTimeString("it-IT")} · ${num(c.a - c.da, 1)} s`) : crea("span", "fuori", "Esclusa: " + c.motivo));
+      const campi = crea("div", "campi");
+      const parte = crea("span");
+      campi.append(campo("Inizio ripresa", "datetime-local", { step: 1 }, perCampo(c.t ?? T.t[0]), i => { const t = new Date(i.value).getTime() / 1000; c.manuale = Number.isFinite(t) ? t : null; }), parte);
+      parte.append(
+        campo("Usa da (s)", "number", { min: 0, step: .5 }, +c.da.toFixed(1), i => { c.da = Math.min(Math.max(0, i.valueAsNumber || 0), Math.max(0, c.a - .5)); }),
+        campo("a (s)", "number", { min: 0, step: .5 }, +c.a.toFixed(1), i => { c.a = Math.max(Math.min(c.durata, i.valueAsNumber || c.durata), Math.min(c.durata, c.da + .5)); }));
+      const x = crea("button", "togli", "×"); x.setAttribute("aria-label", "Togli " + c.nome);
+      x.addEventListener("click", () => { c.chiudi(); S.clip.splice(S.clip.indexOf(c), 1); aggiornaClip(); });
+      li.append(mini, info, x, campi); righe.push(li);
+    }
+    el.replaceChildren(...righe);
+    const buone = S.clip.filter(c => c.ok).length;
+    $("clip-stato").textContent = (errore ? errore.charAt(0).toUpperCase() + errore.slice(1) + "." : !S.clip.length ? "Usa i file originali della camera: l'orario serve a trovare il punto del percorso."
+      : `${buone} di ${S.clip.length} clip sul percorso.` + (buone < 2 ? " Ne servono almeno due." : ""));
+    $("crea-video").disabled = buone < 2 || !!errore || !!lavoro || leggo;
+    segni(); disegnaProfilo();
+  }
+
+  function progressoVideo(p, testo) {
+    const e = $("progresso-video"); e.hidden = p === null;
+    if (p !== null) { e.querySelector("i").style.width = p * 100 + "%"; e.querySelector("span").textContent = testo; }
+  }
+  function togliRisultato() {
+    if (urlVideo) URL.revokeObjectURL(urlVideo);
+    urlVideo = null; $("video-finale").removeAttribute("src"); $("risultato").hidden = true;
+  }
+  const uscendo = e => { e.preventDefault(); };
+  $("annulla-video").addEventListener("click", () => lavoro && lavoro.abort());
+  $("crea-video").addEventListener("click", async () => {
+    if (lavoro) return;
+    ferma(); togliRisultato();
+    lavoro = new AbortController(); addEventListener("beforeunload", uscendo);
+    const bloccati = [...document.querySelectorAll(".pannello button, .pannello input, #elenco-clip input, #elenco-clip button")].filter(b => b.id !== "annulla-video" && !b.disabled);
+    bloccati.forEach(b => b.disabled = true);
+    Scena.pausa(true); $("annulla-video").hidden = false; progressoVideo(0, "Preparo…");
+    try {
+      await Promise.all(["400 42px", "700 92px"].map(f => document.fonts.load(`${f} "${S.tema.fontTesto}"`)));
+      const r = await Video.crea({ clip: S.clip, T: S.traccia, formato: S.formato, durata: S.durata, satellite: S.satellite, rilievo: 1.3, privacy: S.privacy, tema: S.tema, logo: S.logo },
+        progressoVideo, lavoro.signal);
+      urlVideo = URL.createObjectURL(r.blob);
+      $("video-finale").src = urlVideo; $("scarica-video").href = urlVideo; $("scarica-video").download = Esporta.nomeFile(S.titolo, `_${S.formato.replace(":", "x")}.mp4`);
+      $("video-info").textContent = `${num(r.durata, 1)} secondi · ${S.formato} · ${num(r.blob.size / 1e6, 1)} MB` + (r.codec === "avc" ? "" : ` · formato ${r.codec.toUpperCase()}: alcuni social potrebbero non accettarlo`);
+      $("risultato").hidden = false; $("risultato").scrollIntoView({ block: "center" });
+      progressoVideo(1, "Video pronto"); setTimeout(() => lavoro || progressoVideo(null), 2500);
+    } catch (e) {
+      progressoVideo(0, e.message === Video.ANNULLATO ? "Annullato" : "Errore: " + e.message);
+      if (e.message !== Video.ANNULLATO) avviso("Video non creato: " + e.message, true);
+      console.error(e);
+    } finally {
+      lavoro = null; Scena.pausa(false); removeEventListener("beforeunload", uscendo);
+      bloccati.forEach(b => b.disabled = false); $("annulla-video").hidden = true;
+    }
+  });
 
   window.gpx3d = { S, apriGpx };      // utile per il debug dalla console
 }

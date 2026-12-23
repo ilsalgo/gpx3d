@@ -199,5 +199,5 @@ const Esporta = (() => {
     });
   }
 
-  return { vista, resoconto, gif };
+  return { vista, resoconto, gif, nomeFile };
 })();
