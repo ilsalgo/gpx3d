@@ -46,8 +46,8 @@ const Scena = (() => {
     const { r, terreno: T, tema, ex } = s;
     if (gruppo) { scene.remove(gruppo); gruppo.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     gruppo = new THREE.Group(); scene.add(gruppo);
-    scene.background = new THREE.Color(tema.sfondo);
-    scene.fog = new THREE.Fog(tema.sfondo, 500, 1100);
+    scene.background = new THREE.Color(tema.vista);
+    scene.fog = new THREE.Fog(tema.vista, 500, 1100);
 
     let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
     for (let i = 0; i < r.N; i++) {
@@ -118,12 +118,12 @@ const Scena = (() => {
   function inquadra() { cam.position.set(-95, 125, 170); ctl.target.set(0, 5, 0); ctl.update(); }
 
   // etichetta tonda col numero della foto (sempre visibile, anche dietro i rilievi)
-  function etichetta(n, colore) {
+  function etichetta(n, colore, testo) {
     const c = document.createElement("canvas"); c.width = c.height = 128;
     const g = c.getContext("2d");
     g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fillStyle = colore; g.fill();
     g.lineWidth = 10; g.strokeStyle = "#ffffff"; g.stroke();
-    g.fillStyle = "#06141c"; g.font = "bold 70px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = testo; g.font = "bold 70px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     g.fillText(n, 64, 68);
     const t = new THREE.CanvasTexture(c);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false }));
@@ -143,7 +143,7 @@ const Scena = (() => {
       asta.renderOrder = 9;
       const base = new THREE.Mesh(new THREE.SphereGeometry(.9, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
       base.position.copy(p);
-      const sp = etichetta(n, stato.tema.accento); sp.position.copy(alto);
+      const sp = etichetta(n, stato.tema.accento, stato.tema.suAccento); sp.position.copy(alto);
       gruppoSegni.add(asta, base, sp);
     }
     scene.add(gruppoSegni);

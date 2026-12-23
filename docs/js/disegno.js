@@ -51,7 +51,7 @@ const Disegno = (() => {
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, cy + rr); ctx.stroke(); ctx.globalAlpha = 1;
       ctx.beginPath(); ctx.arc(sx, cy, rr, 0, 7); ctx.fillStyle = tema.accento; ctx.fill();
       ctx.lineWidth = fs / 6; ctx.strokeStyle = "#fff"; ctx.stroke();
-      ctx.fillStyle = "#06141c"; ctx.font = `700 ${fs}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = tema.suAccento; ctx.font = `700 ${fs}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(n, sx, cy + fs * 0.05);
     }
     if (cursore !== null) {

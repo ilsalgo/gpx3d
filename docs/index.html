@@ -3,16 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1416">
 <title>gpx3d · la tua traccia GPX in 3D</title>
 <meta name="description" content="Carica una traccia GPX e guardala in 3D sul terreno vero. Crea un resoconto in JPG o GIF, oppure un video che unisce le tue clip con animazioni sulla mappa 3D. Tutto nel browser: i file non vengono inviati a nessun server.">
 <link rel="icon" href="logo.png">
-<link rel="preload" href="fonts/space-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/space-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/google-sans-flex-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"mediabunny":"./vendor/mediabunny.min.mjs","mediabunny-aac":"./vendor/mediabunny-aac-encoder.min.mjs"}}</script>
 </head>
-<body data-tema="ciano" data-modo="resoconto">
+<body data-modo="resoconto">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-upload_file" viewBox="0 -960 960 960"><path d="M452-403v171q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63 8.5-8.62 8.5-21.37v-171l61 61q3 3 15-2t22.5-9q10.5-4 14.5-3.5T615-342q9-9 8.5-21t-9.5-21L501-494q-5-5-10.13-7-5.14-2-11-2-5.87 0-10.87 2-5 2-10 7L347-382q-9 9-9 21t9 21.39q9 8.61 21 8.61t21-9l63-63ZM220-80q-24 0-42-18t-18-42v-680q0-24 18-42t42-18h336q12.44 0 23.72 5T599-862l183 183q8 8 13 19.28 5 11.28 5 23.72v496q0 24-18 42t-42 18H220Zm331-584v-156H220v680h520v-494H581q-12.75 0-21.37-8.63Q551-651.25 551-664ZM220-820v186-186 680-680Z"/></symbol>
+<symbol id="i-summarize" viewBox="0 -960 960 960"><path d="M330-630q9-9 9-21t-9-21q-9-9-21-9t-21 9q-9 9-9 21t9 21q9 9 21 9t21-9Zm0 171q9-9 9-21t-9-21q-9-9-21-9t-21 9q-9 9-9 21t9 21q9 9 21 9t21-9Zm0 171q9-9 9-21t-9-21q-9-9-21-9t-21 9q-9 9-9 21t9 21q9 9 21 9t21-9ZM180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h437q12.44 0 23.72 5T660-822l162 162q8 8 13 19.28 5 11.28 5 23.72v437q0 24-18 42t-42 18H180Zm0-60h600v-429H639q-12.75 0-21.37-8.63Q609-626.25 609-639v-141H180v600Zm0-600v171.43V-780v600-600Z"/></symbol>
+<symbol id="i-movie" viewBox="0 -960 960 960"><path d="m140-800 58 119q7.73 15.4 22.08 24.2Q234.44-648 251-648q32.5 0 49.25-27.46T303-732l-33-68h89l58 119q7.73 15.4 22.08 24.2Q453.44-648 470-648q32.5 0 49.25-27.46T522-732l-33-68h89l58 119q7.73 15.4 22.08 24.2Q672.44-648 689-648q32.5 0 49.25-27.46T741-732l-33-68h112q24 0 42 18t18 42v520q0 24-18 42t-42 18H140q-24 0-42-18t-18-42v-520q0-24 18-42t42-18Zm0 212v368h680v-368H140Zm0 0v368-368Z"/></symbol>
+<symbol id="i-light_mode" viewBox="0 -960 960 960"><path d="M579-380.76q41-40.77 41-99Q620-538 579.24-579q-40.77-41-99-41Q422-620 381-579.24q-41 40.77-41 99Q340-422 380.76-381q40.77 41 99 41Q538-340 579-380.76ZM338.5-338.5Q280-397 280-480t58.5-141.5Q397-680 480-680t141.5 58.5Q680-563 680-480t-58.5 141.5Q563-280 480-280t-141.5-58.5ZM70-450q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q57.25-510 70-510h100q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H70Zm720 0q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h100q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H790ZM458.5-768.63Q450-777.25 450-790v-100q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v100q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Zm0 720Q450-57.25 450-70v-100q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v100q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM240-678l-57-56q-9-9-8.63-21.6.37-12.61 8.53-21.5 8.89-8.9 21.5-8.9 12.6 0 21.6 9l56 57q8 9 8 21t-8 20.5q-8 8.5-20.5 8.5t-21.5-8Zm494 495-56-57q-8-9-8-21.38 0-12.37 8.5-20.62 8.5-9 20.5-9t21 9l57 56q9 9 8.63 21.6-.37 12.61-8.53 21.5-8.89 8.9-21.5 8.9-12.6 0-21.6-9Zm-56-495q-9-9-9-21t9-21l56-57q9-9 21.6-8.63 12.61.37 21.5 8.53 8.9 8.89 8.9 21.5 0 12.6-9 21.6l-57 56q-8 8-20.36 8-12.37 0-21.64-8ZM182.9-182.9q-8.9-8.89-8.9-21.5 0-12.6 9-21.6l57-56q8.8-9 20.9-9 12.1 0 20.71 9 9.39 9 9.39 21t-9 21l-56 57q-9 9-21.6 8.63-12.61-.37-21.5-8.53ZM480-480Z"/></symbol>
+<symbol id="i-dark_mode" viewBox="0 -960 960 960"><path d="M480-120q-150 0-255-105T120-480q0-135 79.5-229T408-830q20-5 34-1t22 15q8 10 7.5 25t-8.5 35q-9 23-14 47t-5 49q0 90 63 153t153 63q25 0 48.5-4.5T754-461q22-8 38-7t26 9q10 8 13 23t-2 36q-27 121-121 200.5T480-120Zm0-60q109 0 190-67.5T771-406q-25 11-53.5 16.5T660-384q-115 0-195.5-80.5T384-660q0-24 5-51.5t18-62.5q-98 27-162.5 109.5T180-480q0 125 87.5 212.5T480-180Zm-4-297Z"/></symbol>
+<symbol id="i-contrast" viewBox="0 -960 960 960"><path d="M324-111.5Q251-143 197-197t-85.5-127Q80-397 80-480t31.5-156Q143-709 197-763t127-85.5Q397-880 480-880t156 31.5Q709-817 763-763t85.5 127Q880-563 880-480t-31.5 156Q817-251 763-197t-127 85.5Q563-80 480-80t-156-31.5ZM500-140q137-10 228.5-106T820-480q0-138-91.5-234T500-820v680Z"/></symbol>
+<symbol id="i-add_photo_alternate" viewBox="0 -960 960 960"><path d="M480-480ZM180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h335q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H180v600h600v-335q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v335q0 24-18 42t-42 18H180Zm60-162h480L576-474 449-307l-94-124-115 149Zm453-410h-58q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h58v-58q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v58h57q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-57v57q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-57Z"/></symbol>
+<symbol id="i-play_arrow" viewBox="0 -960 960 960"><path d="M320-258v-450q0-14 9-22t21-8q4 0 8 1t8 3l354 226q7 5 10.5 11t3.5 14q0 8-3.5 14T720-458L366-232q-4 2-8 3t-8 1q-12 0-21-8t-9-22Zm60-225Zm0 171 269-171-269-171v342Z"/></symbol>
+<symbol id="i-pause" viewBox="0 -960 960 960"><path d="M585-200q-24.75 0-42.37-17.63Q525-235.25 525-260v-440q0-24.75 17.63-42.38Q560.25-760 585-760h115q24.75 0 42.38 17.62Q760-724.75 760-700v440q0 24.75-17.62 42.37Q724.75-200 700-200H585Zm-325 0q-24.75 0-42.37-17.63Q200-235.25 200-260v-440q0-24.75 17.63-42.38Q235.25-760 260-760h115q24.75 0 42.38 17.62Q435-724.75 435-700v440q0 24.75-17.62 42.37Q399.75-200 375-200H260Zm325-60h115v-440H585v440Zm-325 0h115v-440H260v440Zm0-440v440-440Zm325 0v440-440Z"/></symbol>
+<symbol id="i-center_focus_strong" viewBox="0 -960 960 960"><path d="M180-120q-24 0-42-18t-18-42v-142q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v142h142q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H180Zm600 0H638q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h142v-142q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v142q0 24-18 42t-42 18ZM120-638v-142q0-24 18-42t42-18h142q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H180v142q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37Zm660 0v-142H638q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h142q24 0 42 18t18 42v142q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37ZM347.5-347.5Q293-402 293-480t54.5-132.5Q402-667 480-667t132.5 54.5Q667-558 667-480t-54.5 132.5Q558-293 480-293t-132.5-54.5Zm223-42Q607-426 607-480t-36.5-90.5Q534-607 480-607t-90.5 36.5Q353-534 353-480t36.5 90.5Q426-353 480-353t90.5-36.5ZM480-480Z"/></symbol>
+<symbol id="i-download" viewBox="0 -960 960 960"><path d="M469-327q-5-2-10-7L308-485q-9-9.27-8.5-21.64.5-12.36 9.11-21.36 9.39-9 21.89-9t21.5 9l98 99v-341q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v341l99-99q8.8-9 20.9-8.5 12.1.5 21.49 9.5 8.61 9 8.61 21.5t-9 21.5L501-334q-5 5-10.13 7-5.14 2-11 2-5.87 0-10.87-2ZM220-160q-24 0-42-18t-18-42v-113q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v113h520v-113q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v113q0 24-18 42t-42 18H220Z"/></symbol>
+<symbol id="i-close" viewBox="0 -960 960 960"><path d="M480-438 270-228q-9 9-21 9t-21-9q-9-9-9-21t9-21l210-210-210-210q-9-9-9-21t9-21q9-9 21-9t21 9l210 210 210-210q9-9 21-9t21 9q9 9 9 21t-9 21L522-480l210 210q9 9 9 21t-9 21q-9 9-21 9t-21-9L480-438Z"/></symbol>
+<symbol id="i-video_call" viewBox="0 -960 960 960"><path d="M372-452v102q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63 8.5-8.62 8.5-21.37v-102h102q12.75 0 21.38-8.68 8.62-8.67 8.62-21.5 0-12.82-8.62-21.32-8.63-8.5-21.38-8.5H432v-102q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v102H270q-12.75 0-21.37 8.68-8.63 8.67-8.63 21.5 0 12.82 8.63 21.32 8.62 8.5 21.37 8.5h102ZM140-160q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h520q24 0 42 18t18 42v215l134-134q7-7 16.5-3.46T880-649v338q0 9.92-9.5 13.46Q861-294 854-301L720-435v215q0 24-18 42t-42 18H140Zm0-60h520v-520H140v520Zm0 0v-520 520Z"/></symbol>
+<symbol id="i-image" viewBox="0 -960 960 960"><path d="M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-60h600v-600H180v600Zm0 0v-600 600Zm86-97h429q8.5 0 12.75-8t-.75-16L590-457q-5-6-12-6t-12 6L446-302l-81-111q-5-6-12-6t-12 6l-86 112q-6 8-1.75 16t12.75 8Z"/></symbol>
+<symbol id="i-gif_box" viewBox="0 -960 960 960"><path d="M493-366.8q7-6.8 7-17.2v-192q0-10.4-7-17.2-7-6.8-17-6.8t-17 6.8q-7 6.8-7 17.2v192q0 10.4 7 17.2 7 6.8 17 6.8t17-6.8ZM274-360h84q14.45 0 24.23-9.77Q392-379.55 392-394v-62q0-10.4-7-17.2-7-6.8-17-6.8t-17 6.8q-7 6.8-7 17.2v48h-56v-144h80q10.4 0 17.2-7 6.8-7 6.8-17t-6.8-17q-6.8-7-17.2-7h-94q-14.45 0-24.23 9.78Q240-580.45 240-566v172q0 14.45 9.77 24.23Q259.55-360 274-360Zm327-6.8q7-6.8 7-17.2v-60h46q10.4 0 17.2-7 6.8-7 6.8-17t-6.8-17q-6.8-7-17.2-7h-46v-60h88q10.4 0 17.2-7 6.8-7 6.8-17t-6.8-17q-6.8-7-17.2-7H584q-10.4 0-17.2 6.8-6.8 6.8-6.8 17.2v192q0 10.4 7 17.2 7 6.8 17 6.8t17-6.8ZM180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-60h600v-600H180v600Zm0 0v-600 600Z"/></symbol>
+<symbol id="i-image_search" viewBox="0 -960 960 960"><path d="m447-302-75-102q-7-9-18-9t-18 9l-80 103q-6 8-1.5 16t13.5 8h426q9 0 13-8t-1-16L577-472 447-302ZM180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h183q13 0 21.5 8.5T393-810q0 13-8.5 21.5T363-780H180v600h600v-212q0-13 8.5-21.5T810-422q13 0 21.5 8.5T840-392v212q0 24-18 42t-42 18H180Zm300-360Zm172-68q-70 0-118-48t-48-118q0-70 48-118t118-48q70 0 118 48t48 118q0 28-8 53t-22 46l109 109q9 9 9 21t-9 21q-9 9-21.5 9t-21.5-9L742-575q-21 14-41.5 20.5T652-548Zm0-60q46 0 76-30t30-76q0-46-30-76t-76-30q-46 0-76 30t-30 76q0 46 30 76t76 30Z"/></symbol>
+</svg>
 
 <aside class="pannello">
   <div class="marchio"><img src="logo.png" alt="Logo" id="logo-ui"><span>gpx3d</span></div>
@@ -20,13 +38,13 @@
   <section>
     <h2>Cosa vuoi creare?</h2>
     <div class="seg" id="seg-modo" role="group" aria-label="Cosa vuoi creare">
-      <button data-v="resoconto" aria-pressed="true">Resoconto</button><button data-v="video" aria-pressed="false">Video</button>
+      <button data-v="resoconto" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-summarize"/></svg>Resoconto</button><button data-v="video" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-movie"/></svg>Video</button>
     </div>
   </section>
 
   <section>
     <h2>Traccia</h2>
-    <label class="btn primario" for="file-gpx">Carica file GPX</label>
+    <label class="btn primario" for="file-gpx"><svg class="ic" aria-hidden="true"><use href="#i-upload_file"/></svg>Carica file GPX</label>
     <input type="file" id="file-gpx" accept=".gpx,application/gpx+xml" hidden>
     <p class="nota">Il file resta sul tuo dispositivo: niente viene inviato a un server.</p>
   </section>
@@ -38,20 +56,17 @@
     </section>
 
     <section>
-      <h2>Stile</h2>
-      <div class="seg" id="seg-tema" role="group" aria-label="Tema">
-        <button data-v="ciano" aria-pressed="true">Ciano</button><button data-v="terra" aria-pressed="false">Terra</button>
-      </div>
+      <h2>Vista 3D</h2>
       <div class="seg" id="seg-colore" role="group" aria-label="Colore della traccia">
         <button data-v="quota" aria-pressed="true">Quota</button><button data-v="pendenza" aria-pressed="false">Pendenza</button><button data-v="fc" aria-pressed="false">FC</button>
       </div>
       <label class="riga">Rilievo <input type="range" id="rilievo" min="1" max="6" step="0.5" value="2.5"><output id="rilievo-v">×2,5</output></label>
-      <label class="riga interruttore"><input type="checkbox" id="terreno" checked> Terreno vero <small id="terreno-stato"></small></label>
+      <label class="riga interruttore"><span>Terreno vero <small id="terreno-stato"></small></span><input type="checkbox" role="switch" id="terreno" checked></label>
     </section>
 
     <section class="solo-video">
       <h2>Clip</h2>
-      <label class="btn" for="file-clip" id="btn-clip">Aggiungi clip</label>
+      <label class="btn" for="file-clip" id="btn-clip"><svg class="ic" aria-hidden="true"><use href="#i-video_call"/></svg>Aggiungi clip</label>
       <input type="file" id="file-clip" accept="video/*,.mp4,.mov,.m4v" multiple hidden>
       <p class="nota" id="clip-stato">Usa i file originali della camera: l'orario serve a trovare il punto del percorso.</p>
       <label class="riga">Correzione orario (s) <input type="number" id="scarto" step="0.5" value="0"></label>
@@ -61,7 +76,7 @@
     <section class="solo-video">
       <h2>Video</h2>
       <div class="seg" id="seg-formato" role="group" aria-label="Formato del video">
-        <button data-v="9:16" aria-pressed="true">9:16 verticale</button><button data-v="16:9" aria-pressed="false">16:9 orizzontale</button>
+        <button data-v="9:16" aria-pressed="true">Verticale 9:16</button><button data-v="16:9" aria-pressed="false">Largo 16:9</button>
       </div>
       <div class="seg" id="seg-mappa" role="group" aria-label="Mappa delle animazioni">
         <button data-v="satellite" aria-pressed="true">Satellite</button><button data-v="tema" aria-pressed="false">Colori del tema</button>
@@ -69,7 +84,7 @@
       <label class="riga">Animazione <input type="range" id="durata" min="1.5" max="6" step="0.1" value="2.8"><output id="durata-v">2,8 s</output></label>
       <label class="riga">Nascondi casa <input type="range" id="privacy" min="0" max="1000" step="50" value="200"><output id="privacy-v">200 m</output></label>
       <p class="nota">Il tracciato non viene disegnato entro questa distanza da partenza e arrivo. La foto satellitare della zona resta visibile.</p>
-      <button class="btn primario" id="crea-video" disabled>Crea il video</button>
+      <button class="btn primario" id="crea-video" disabled><svg class="ic" aria-hidden="true"><use href="#i-movie"/></svg>Crea il video</button>
       <button class="btn" id="annulla-video" hidden>Annulla</button>
       <div class="progresso" id="progresso-video" role="status" hidden><i></i><span></span></div>
     </section>
@@ -82,7 +97,7 @@
     <section class="solo-resoconto">
       <h2>Foto e note <small>(facoltative)</small></h2>
       <div class="riga">
-        <label class="btn" for="file-foto" id="btn-foto">Aggiungi foto</label>
+        <label class="btn" for="file-foto" id="btn-foto"><svg class="ic" aria-hidden="true"><use href="#i-add_photo_alternate"/></svg>Aggiungi foto</label>
         <input type="file" id="file-foto" accept="image/*" multiple hidden>
         <button class="btn" id="togli-foto" hidden>Togli tutte</button>
       </div>
@@ -93,28 +108,41 @@
     <section class="solo-resoconto">
       <h2>Esporta</h2>
       <div class="esporta">
-        <button class="btn" id="esp-vista">JPG della vista</button>
-        <button class="btn" id="esp-resoconto">JPG del resoconto</button>
-        <button class="btn" id="esp-gif">GIF animata</button>
+        <button class="btn" id="esp-vista"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg>JPG della vista</button>
+        <button class="btn" id="esp-resoconto"><svg class="ic" aria-hidden="true"><use href="#i-summarize"/></svg>JPG del resoconto</button>
+        <button class="btn" id="esp-gif"><svg class="ic" aria-hidden="true"><use href="#i-gif_box"/></svg>GIF animata</button>
       </div>
       <div class="progresso" id="progresso" hidden><i></i><span></span></div>
     </section>
   </fieldset>
+
+  <section>
+    <h2>Colori</h2>
+    <div class="campioni" id="campioni" role="group" aria-label="Colore di partenza"></div>
+    <div class="riga">
+      <label class="btn" for="file-colori"><svg class="ic" aria-hidden="true"><use href="#i-image_search"/></svg>Prendi da una foto</label>
+      <input type="file" id="file-colori" accept="image/*" hidden>
+    </div>
+    <p class="nota" id="colori-stato">Dal colore scelto nasce tutta la tavolozza: pagina, tracciato ed esportazioni.</p>
+    <div class="seg" id="seg-luce" role="group" aria-label="Aspetto chiaro o scuro">
+      <button data-v="auto" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-contrast"/></svg>Auto</button><button data-v="chiaro" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-light_mode"/></svg>Chiaro</button><button data-v="scuro" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-dark_mode"/></svg>Scuro</button>
+    </div>
+  </section>
 </aside>
 
 <main>
   <div class="vuoto" id="vuoto">
     <div>
-      <h1 class="grad">La tua traccia GPX, in 3D</h1>
+      <h1>La tua traccia GPX, in 3D</h1>
       <p>Trascina qui un file GPX oppure usa il pulsante “Carica file GPX”. Lo vedrai sul terreno vero, con quote, pendenze, salite e frequenza cardiaca, e potrai esportarlo in JPG o in GIF animata.</p>
       <p>Hai girato dei video durante l'uscita? Scegli “Video”: le clip vengono unite con animazioni che mostrano lo spostamento sulla mappa 3D.</p>
-      <label class="btn primario" for="file-gpx">Scegli un file GPX</label>
+      <label class="btn primario" for="file-gpx"><svg class="ic" aria-hidden="true"><use href="#i-upload_file"/></svg>Scegli un file GPX</label>
     </div>
   </div>
 
   <div id="contenuto" hidden>
     <header class="testata">
-      <h1 class="grad" id="h-titolo"></h1>
+      <h1 id="h-titolo"></h1>
       <p class="data" id="h-data"></p>
       <div class="figs solo-resoconto" id="figs"></div>
       <div class="salite solo-resoconto" id="salite"></div>
@@ -128,14 +156,14 @@
       <div class="velo" id="velo" hidden></div>
     </div>
     <div class="comandi">
-      <button class="btn" id="play">▶ Riproduci</button>
-      <button class="btn" id="reinquadra">Reinquadra</button>
+      <button class="btn" id="play"><svg class="ic" aria-hidden="true"><use href="#i-play_arrow"/></svg><span>Riproduci</span></button>
+      <button class="btn" id="reinquadra"><svg class="ic" aria-hidden="true"><use href="#i-center_focus_strong"/></svg>Reinquadra</button>
       <span class="aiuto">Trascina per ruotare · rotella o pizzico per lo zoom · tasto destro per spostare</span>
     </div>
     <section class="officina solo-video" aria-label="Clip del video">
       <div class="risultato" id="risultato" hidden>
         <video id="video-finale" controls playsinline></video>
-        <div><p id="video-info"></p><a class="btn primario" id="scarica-video">Scarica il video</a></div>
+        <div><p id="video-info"></p><a class="btn primario" id="scarica-video"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Scarica il video</a></div>
       </div>
       <ol class="clip" id="elenco-clip"></ol>
     </section>
@@ -147,11 +175,12 @@
   </div>
 </main>
 
-<div class="avviso" id="avviso" role="status" hidden><span id="avviso-testo"></span><button id="avviso-chiudi" aria-label="Chiudi il messaggio">×</button></div>
+<div class="avviso" id="avviso" role="status" hidden><span id="avviso-testo"></span><button id="avviso-chiudi" aria-label="Chiudi il messaggio"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></div>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script src="vendor/gif.js"></script>
 <script src="vendor/exifr.lite.umd.js"></script>
+<script src="vendor/material-color.min.js"></script>
 <script src="js/temi.js"></script>
 <script src="js/gpx.js"></script>
 <script src="js/terreno.js"></script>
