@@ -48,21 +48,43 @@ const Video = (() => {
     return o;
   }
 
+  // un decodificatore bloccato non dà errori: meglio smettere di aspettare
+  const entro = (p, s, msg) => { let t; return Promise.race([p, new Promise((_, ko) => { t = setTimeout(() => ko(new Error(msg)), s * 1000); })]).finally(() => clearTimeout(t)); };
+
   async function leggi(file) {
+    if (!file.size) throw new Error("il file è vuoto o non è ancora scaricato sul computer: copialo prima in una cartella locale");
     const mb = await carica();
     const input = new mb.Input({ formats: mb.ALL_FORMATS, source: new mb.BlobSource(file) });
-    let video, audio, durata;
+    const chiudi = () => input.dispose && input.dispose();
     try {
-      video = await input.getPrimaryVideoTrack(); audio = await input.getPrimaryAudioTrack();
-      durata = video && await video.computeDuration();
-    } catch (e) { throw new Error("formato non riconosciuto"); }
-    if (!video) throw new Error("non contiene video");
-    if (!await video.canDecode()) throw new Error(`questo browser non legge il formato ${(video.codec || "").toUpperCase() || "del video"}: prova a esportarlo in H.264`);
-    if (audio && !await audio.canDecode()) audio = null;
-    const sink = new mb.CanvasSink(video, { width: 240, height: 240, fit: "cover" });
-    const mini = await sink.getCanvas(Math.min(durata / 2, .5));
-    return { file, nome: file.name, video, audio, durata, da: 0, a: durata, manuale: null, orari: await orari(file),
-      mini: mini ? mini.canvas.toDataURL("image/jpeg", .8) : "", chiudi: () => input.dispose && input.dispose() };
+      let video, audio, durata;
+      try {
+        await entro((async () => {
+          video = await input.getPrimaryVideoTrack(); audio = await input.getPrimaryAudioTrack();
+          durata = video && await video.computeDuration();
+        })(), 60, "lettura");
+      } catch (e) {
+        console.error(e);
+        throw new Error(e.message === "lettura" ? "la lettura non finisce: se è su Drive o su una scheda SD, copialo prima sul computer" : `formato non riconosciuto (${e.message})`);
+      }
+      if (!video) throw new Error("non contiene video");
+      const tipo = `${(video.codec || "sconosciuto").toUpperCase()} ${video.displayWidth}×${video.displayHeight}`;
+      if (!await video.canDecode()) throw new Error(`questo browser non legge video ${tipo}: va convertito in H.264`);
+      if (audio && !await audio.canDecode()) audio = null;
+      // prima il decodificatore predefinito, poi quello software (su alcuni Chromebook il primo si blocca)
+      let mini, dec, guasto;
+      for (dec of [undefined, { hardwareAcceleration: "prefer-software" }]) {
+        try {
+          const sink = new mb.CanvasSink(video, { width: 240, height: 240, fit: "cover", decoderOptions: dec });
+          mini = await entro(sink.getCanvas(await video.getFirstTimestamp() + Math.min(durata / 2, .5)), 12, "tempo scaduto");
+          if (mini) break;
+        } catch (e) { console.error(e); guasto = e; }
+      }
+      if (!mini && guasto) throw new Error(`il browser non riesce a decodificare il video ${tipo} (${guasto.message})`);
+      if (!mini) throw new Error("il file sembra incompleto: nessun fotogramma leggibile");
+      return { file, nome: file.name, video, audio, durata, da: 0, a: durata, manuale: null, orari: await orari(file),
+        mini: mini.canvas.toDataURL("image/jpeg", .8), dec, chiudi };
+    } catch (e) { chiudi(); throw e; }
   }
 
   // sceglie per tutte le clip la fonte dell'orario che ne colloca di più, poi le ordina
@@ -113,7 +135,7 @@ const Video = (() => {
     const quanti = c => Math.max(1, Math.round((c.a - c.da) * FPS)), nT = Math.round(o.durata * FPS);
     const totale = buone.reduce((s, c) => s + quanti(c), 0) + lista.filter(Boolean).length * nT;
     let k = 0;                                          // fotogrammi scritti
-    const sinks = new Map(buone.map(c => [c, new mb.CanvasSink(c.video, { width: w, height: h, fit: "cover", poolSize: 3 })]));
+    const sinks = new Map(buone.map(c => [c, new mb.CanvasSink(c.video, { width: w, height: h, fit: "cover", poolSize: 3, decoderOptions: c.dec })]));
     const inizi = new Map(await Promise.all(buone.map(async c => [c, await c.video.getFirstTimestamp()])));
 
     async function scrivi(testo) {

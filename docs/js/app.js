@@ -317,19 +317,34 @@
   $("scarto").addEventListener("change", e => { S.scarto = Number.isFinite(e.target.valueAsNumber) ? e.target.valueAsNumber : 0; aggiornaClip(); });
   $("file-clip").addEventListener("change", async e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) await aggiungiClip(f); });
 
+  // messaggio sempre visibile in fondo allo schermo
+  function avviso(testo, errore = false) {
+    $("avviso").hidden = !testo; $("avviso").classList.toggle("errore", errore); $("avviso-testo").textContent = testo || "";
+  }
+  $("avviso-chiudi").addEventListener("click", () => avviso(""));
+
   let leggo = false;
   async function aggiungiClip(files) {
     if (leggo || lavoro) return;
-    if (!Video.supportato()) { $("clip-stato").textContent = "Questo browser non può creare video: usa Chrome o Edge aggiornati."; return; }
+    if (!Video.supportato()) { avviso("Questo browser non può creare video. Usa Chrome o Edge aggiornati e apri la pagina da localhost o in HTTPS.", true); return; }
     leggo = true; $("btn-clip").classList.add("pieno"); $("crea-video").disabled = true;
-    const scarti = [];
+    const scarti = []; let doppie = 0;
     for (const [i, f] of files.entries()) {
-      $("clip-stato").textContent = `Leggo la clip ${i + 1} di ${files.length}…`;
-      if (S.clip.some(c => c.nome === f.name && c.file.size === f.size)) continue;
+      $("clip-stato").textContent = `Leggo la clip ${i + 1} di ${files.length}…`; avviso($("clip-stato").textContent + " " + f.name);
+      if (S.clip.some(c => c.nome === f.name && c.file.size === f.size)) { doppie++; continue; }
       try { S.clip.push(await Video.leggi(f)); } catch (e) { scarti.push(`${f.name}: ${e.message}`); }
     }
     leggo = false; $("btn-clip").classList.remove("pieno");
-    aggiornaClip(scarti);
+    aggiornaClip();
+    const nuove = files.length - scarti.length - doppie, fuori = S.clip.filter(c => !c.ok).length;
+    const righe = [];
+    if (scarti.length) righe.push("Non aggiunte:\n" + scarti.join("\n"));
+    if (doppie) righe.push(`Già presenti: ${doppie}.`);
+    if (nuove) righe.push(`Clip aggiunte: ${nuove}.`);
+    if (fuori) righe.push(`Fuori dall'orario del giro: ${fuori}. Correggi l'inizio della ripresa nell'elenco.`);
+    if (!scarti.length && S.clip.length - fuori < 2) righe.push("Per creare il video servono almeno due clip sul percorso.");
+    avviso(righe.join("\n"), scarti.length > 0 || fuori > 0);
+    if (nuove) document.querySelector(".officina").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   const due = v => String(v).padStart(2, "0");
@@ -340,7 +355,7 @@
     i.addEventListener("change", () => { cambia(i); aggiornaClip(); }); l.append(i); return l;
   }
 
-  function aggiornaClip(scarti = []) {
+  function aggiornaClip() {
     if (!S.dati) return;
     const T = S.traccia, el = $("elenco-clip");
     if (!T) { $("clip-stato").textContent = "Questo GPX non ha gli orari: senza non posso collocare le clip. Esporta il GPX originale dell'attività."; $("btn-clip").classList.add("pieno"); $("crea-video").disabled = true; el.replaceChildren(); return; }
@@ -373,7 +388,7 @@
     el.replaceChildren(...righe);
     const buone = S.clip.filter(c => c.ok).length;
     $("clip-stato").textContent = (errore ? errore.charAt(0).toUpperCase() + errore.slice(1) + "." : !S.clip.length ? "Usa i file originali della camera: l'orario serve a trovare il punto del percorso."
-      : `${buone} di ${S.clip.length} clip sul percorso.` + (buone < 2 ? " Ne servono almeno due." : "")) + (scarti.length ? " Non aggiunte: " + scarti.join("; ") + "." : "");
+      : `${buone} di ${S.clip.length} clip sul percorso.` + (buone < 2 ? " Ne servono almeno due." : ""));
     $("crea-video").disabled = buone < 2 || !!errore || !!lavoro || leggo;
     segni(); disegnaProfilo();
   }
@@ -406,6 +421,7 @@
       progressoVideo(1, "Video pronto"); setTimeout(() => lavoro || progressoVideo(null), 2500);
     } catch (e) {
       progressoVideo(0, e.message === Video.ANNULLATO ? "Annullato" : "Errore: " + e.message);
+      if (e.message !== Video.ANNULLATO) avviso("Video non creato: " + e.message, true);
       console.error(e);
     } finally {
       lavoro = null; Scena.pausa(false); removeEventListener("beforeunload", uscendo);
