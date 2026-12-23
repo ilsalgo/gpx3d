@@ -4,17 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>gpx3d · la tua traccia GPX in 3D</title>
-<meta name="description" content="Carica una traccia GPX e guardala in 3D sul terreno vero. Esporta il resoconto in JPG e l'animazione in GIF. Tutto nel browser: il file non viene inviato a nessun server.">
+<meta name="description" content="Carica una traccia GPX e guardala in 3D sul terreno vero. Crea un resoconto in JPG o GIF, oppure un video che unisce le tue clip con animazioni sulla mappa 3D. Tutto nel browser: i file non vengono inviati a nessun server.">
 <link rel="icon" href="logo.png">
 <link rel="preload" href="fonts/space-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/space-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"mediabunny":"./vendor/mediabunny.min.mjs","mediabunny-aac":"./vendor/mediabunny-aac-encoder.min.mjs"}}</script>
 </head>
-<body data-tema="ciano">
+<body data-tema="ciano" data-modo="resoconto">
 
 <aside class="pannello">
   <div class="marchio"><img src="logo.png" alt="Logo" id="logo-ui"><span>gpx3d</span></div>
+
+  <section>
+    <h2>Cosa vuoi creare?</h2>
+    <div class="seg" id="seg-modo" role="group" aria-label="Cosa vuoi creare">
+      <button data-v="resoconto" aria-pressed="true">Resoconto</button><button data-v="video" aria-pressed="false">Video</button>
+    </div>
+  </section>
 
   <section>
     <h2>Traccia</h2>
@@ -41,12 +49,37 @@
       <label class="riga interruttore"><input type="checkbox" id="terreno" checked> Terreno vero <small id="terreno-stato"></small></label>
     </section>
 
-    <section>
+    <section class="solo-video">
+      <h2>Clip</h2>
+      <label class="btn" for="file-clip" id="btn-clip">Aggiungi clip</label>
+      <input type="file" id="file-clip" accept="video/*,.mp4,.mov,.m4v" multiple hidden>
+      <p class="nota" id="clip-stato">Usa i file originali della camera: l'orario serve a trovare il punto del percorso.</p>
+      <label class="riga">Correzione orario (s) <input type="number" id="scarto" step="0.5" value="0"></label>
+      <p class="nota">Se la camera è avanti di 4 secondi scrivi −4.</p>
+    </section>
+
+    <section class="solo-video">
+      <h2>Video</h2>
+      <div class="seg" id="seg-formato" role="group" aria-label="Formato del video">
+        <button data-v="9:16" aria-pressed="true">9:16 verticale</button><button data-v="16:9" aria-pressed="false">16:9 orizzontale</button>
+      </div>
+      <div class="seg" id="seg-mappa" role="group" aria-label="Mappa delle animazioni">
+        <button data-v="satellite" aria-pressed="true">Satellite</button><button data-v="tema" aria-pressed="false">Colori del tema</button>
+      </div>
+      <label class="riga">Animazione <input type="range" id="durata" min="1.5" max="6" step="0.1" value="2.8"><output id="durata-v">2,8 s</output></label>
+      <label class="riga">Nascondi casa <input type="range" id="privacy" min="0" max="1000" step="50" value="200"><output id="privacy-v">200 m</output></label>
+      <p class="nota">Il tracciato non viene disegnato entro questa distanza da partenza e arrivo. La foto satellitare della zona resta visibile.</p>
+      <button class="btn primario" id="crea-video" disabled>Crea il video</button>
+      <button class="btn" id="annulla-video" hidden>Annulla</button>
+      <div class="progresso" id="progresso-video" role="status" hidden><i></i><span></span></div>
+    </section>
+
+    <section class="solo-resoconto">
       <h2>Metriche</h2>
       <div class="metriche" id="metriche"></div>
     </section>
 
-    <section>
+    <section class="solo-resoconto">
       <h2>Foto e note <small>(facoltative)</small></h2>
       <div class="riga">
         <label class="btn" for="file-foto" id="btn-foto">Aggiungi foto</label>
@@ -57,7 +90,7 @@
       <textarea id="note" rows="3" maxlength="280" placeholder="Note: compagni di giro, meteo, ricordi…"></textarea>
     </section>
 
-    <section>
+    <section class="solo-resoconto">
       <h2>Esporta</h2>
       <div class="esporta">
         <button class="btn" id="esp-vista">JPG della vista</button>
@@ -74,6 +107,7 @@
     <div>
       <h1 class="grad">La tua traccia GPX, in 3D</h1>
       <p>Trascina qui un file GPX oppure usa il pulsante “Carica file GPX”. Lo vedrai sul terreno vero, con quote, pendenze, salite e frequenza cardiaca, e potrai esportarlo in JPG o in GIF animata.</p>
+      <p>Hai girato dei video durante l'uscita? Scegli “Video”: le clip vengono unite con animazioni che mostrano lo spostamento sulla mappa 3D.</p>
       <label class="btn primario" for="file-gpx">Scegli un file GPX</label>
     </div>
   </div>
@@ -82,8 +116,8 @@
     <header class="testata">
       <h1 class="grad" id="h-titolo"></h1>
       <p class="data" id="h-data"></p>
-      <div class="figs" id="figs"></div>
-      <div class="salite" id="salite"></div>
+      <div class="figs solo-resoconto" id="figs"></div>
+      <div class="salite solo-resoconto" id="salite"></div>
     </header>
 
     <div class="vista">
@@ -98,7 +132,14 @@
       <button class="btn" id="reinquadra">Reinquadra</button>
       <span class="aiuto">Trascina per ruotare · rotella o pizzico per lo zoom · tasto destro per spostare</span>
     </div>
-    <div class="extra" id="extra" hidden>
+    <section class="officina solo-video" aria-label="Clip del video">
+      <div class="risultato" id="risultato" hidden>
+        <video id="video-finale" controls playsinline></video>
+        <div><p id="video-info"></p><a class="btn primario" id="scarica-video">Scarica il video</a></div>
+      </div>
+      <ol class="clip" id="elenco-clip"></ol>
+    </section>
+    <div class="extra solo-resoconto" id="extra" hidden>
       <div class="galleria" id="galleria" hidden></div>
       <div class="riquadro note" id="riq-note" hidden></div>
     </div>
@@ -117,6 +158,8 @@
 <script src="js/scena.js"></script>
 <script src="js/foto.js"></script>
 <script src="js/esporta.js"></script>
+<script src="js/mappa.js"></script>
+<script src="js/video.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

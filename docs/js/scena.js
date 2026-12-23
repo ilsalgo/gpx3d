@@ -2,6 +2,7 @@
 const Scena = (() => {
   let R3, scene, cam, ctl, canvas;
   let gruppo = null, cur, pin, stato = null, ci = 0, K = 1, Zf = v => v, zTraccia = null;
+  let inPausa = false;                      // vista ferma mentre si crea un video: lascia libera la scheda grafica
   let segni = [], gruppoSegni = null;       // segnaposto delle foto: [{ idx, n }]
 
   function init(cv) {
@@ -18,7 +19,7 @@ const Scena = (() => {
     pin = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 1, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     scene.add(cur, pin);
     new ResizeObserver(dimensiona).observe(cv);
-    const loop = () => { ctl.update(); R3.render(scene, cam); requestAnimationFrame(loop); };
+    const loop = () => { if (!inPausa) { ctl.update(); R3.render(scene, cam); } requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
 
@@ -179,5 +180,5 @@ const Scena = (() => {
     return out;
   }
 
-  return { init, imposta, vaiA, istantanea, inquadra, segnaposti, get indice() { return ci; } };
+  return { init, imposta, vaiA, istantanea, inquadra, segnaposti, pausa(v) { inPausa = v; }, get indice() { return ci; } };
 })();
